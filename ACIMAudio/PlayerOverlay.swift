@@ -210,7 +210,7 @@ struct PlayerOverlay: View {
 
             // The reading edge, alive while it speaks.
             if viewModel.audio.isPlaying, let readEdge {
-                Embers(tint: theme.paperC)
+                Grain(light: theme.paperC, dark: theme.inkC)
                     .frame(width: Grid.x(9))
                     .offset(x: readEdge - Grid.x(9))
                     .allowsHitTesting(false)
@@ -491,39 +491,106 @@ extension View {
     }
 }
 
-/// Sparks lifting off the reading edge while the voice speaks.
+/// The reading edge, rustling.
 ///
-/// Drawn in one `Canvas` from a seeded, time-driven formula rather than kept
-/// as particle objects: there is no state to update, nothing to allocate per
-/// frame, and the figure is identical on every device.
-private struct Embers: View {
-    let tint: Color
-    private static let count = 18
+/// Television snow rather than sparks. Nothing on it is a shape you could
+/// point at: a field of grain the width of a thumb, at full strength where
+/// the voice has got to and gone entirely a thumb's width to the left of it,
+/// so the band is a gradient into the orange and not an object lying on it.
+///
+/// The field travels leftwards — back over the words already said — and
+/// renews itself twenty times a second, which is the two halves of what a
+/// detuned set does: it drifts, and it crawls.
+///
+/// Drawn in one `Canvas` from a hash of each cell's place in the field,
+/// column by column: no particle objects, nothing allocated per frame, and
+/// the same figure on every device. A column is one fill, so the whole band
+/// costs a few dozen draws however many cells are lit.
+private struct Grain: View {
+    let light: Color
+    let dark: Color
+
+    /// Grain at pixel size reads as a smudge at arm's length; at 2pt it
+    /// reads as grain.
+    private static let cell: CGFloat = 2
+    /// Points a second the field travels. Slow enough to be noticed only
+    /// once you look at it.
+    private static let drift: CGFloat = 16
+    /// How often the field renews. A television is faster; this is a band
+    /// 9 units wide at the foot of a page of prose.
+    private static let fps: Double = 20
 
     var body: some View {
-        TimelineView(.animation) { timeline in
+        TimelineView(.animation(minimumInterval: 1 / Self.fps)) { timeline in
             let t = timeline.date.timeIntervalSinceReferenceDate
-            Canvas { context, size in
-                for i in 0..<Self.count {
-                    let seed = Double(i) * 1.618
-                    let speed = 0.42 + 0.3 * (seed.truncatingRemainder(dividingBy: 1))
-                    let life = (t * speed + seed).truncatingRemainder(dividingBy: 1)
-                    let rise = life                       // 0 at the edge, 1 at the top
-                    // Sparks leave the edge, drift sideways as they lift, and
-                    // thin out: the shape of heat, not of a progress bar.
-                    let drift = sin(seed * 2.7 + t * 0.9) * 7 * rise
-                    let x = size.width - 5 + drift * 0.5
-                    let y = size.height * (0.8 - 0.65 * rise)
-                    let r = (0.9 + 1.4 * (1 - rise)) * (0.7 + 0.6 * (seed.truncatingRemainder(dividingBy: 1)))
-                    let fade = sin(life * .pi)            // in and out, never a pop
-                    context.opacity = fade * 0.55
-                    context.fill(
-                        Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)),
-                        with: .color(tint)
-                    )
+            Canvas(opaque: false, rendersAsynchronously: true) { context, size in
+                let cell = Self.cell
+                guard size.width > 0, size.height > 0 else { return }
+                // One column over, so sliding the field never bares an edge.
+                let columns = Int(ceil(size.width / cell)) + 1
+                let rows = Int(ceil(size.height / cell))
+
+                // The cells stay where they are; which part of the field each
+                // one shows is what moves. Whole cells are stepped through the
+                // index and the remainder is slid, so the travel is smooth
+                // rather than a two-point stutter.
+                let travel = CGFloat(t) * Self.drift
+                let whole = (travel / cell).rounded(.down)
+                let slide = travel - whole * cell
+                let column0 = Int(whole)
+                let face = Int(t * Self.fps)
+
+                for cx in 0..<columns {
+                    let x = CGFloat(cx) * cell - slide
+                    // Into the orange on the left, full at the edge. Cubed:
+                    // a long tail and a short head, so the band has no side.
+                    let ramp = min(max((x + cell) / size.width, 0), 1)
+                    let reach = Double(ramp * ramp * ramp)
+                    guard reach > 0.02 else { continue }
+
+                    var bright = Path(), faint = Path(), shade = Path()
+                    for cy in 0..<rows {
+                        // Two fields over one another: one that only travels,
+                        // so the drift can be seen, and one that is new every
+                        // frame, so it crawls. Either alone is wrong — a field
+                        // that only travels is a texture being slid across the
+                        // screen, and one that is wholly new every frame holds
+                        // still however fast you move it.
+                        let settled = Self.hash(cx + column0, cy, 0)
+                        let crawl = Self.hash(cx + column0, cy, face)
+                        let v = settled * 0.62 + crawl * 0.38
+                        guard v > 0.52 else { continue }   // most of it is bare
+                        let rect = CGRect(x: x, y: CGFloat(cy) * cell,
+                                          width: cell, height: cell)
+                        if v > 0.78 { bright.addRect(rect) }
+                        else if v > 0.62 { faint.addRect(rect) }
+                        else { shade.addRect(rect) }
+                    }
+
+                    context.opacity = reach * 0.55
+                    context.fill(bright, with: .color(light))
+                    context.opacity = reach * 0.26
+                    context.fill(faint, with: .color(light))
+                    context.opacity = reach * 0.18
+                    context.fill(shade, with: .color(dark))
                 }
             }
         }
+    }
+}
+
+extension Grain {
+    /// A number in 0..<1 for a place in the field, the same on every device
+    /// and in every launch. Three rounds of the usual mixer: anything less
+    /// and the grain stands in rows.
+    fileprivate static func hash(_ x: Int, _ y: Int, _ t: Int) -> Double {
+        var h = UInt64(bitPattern: Int64((x &* 73856093) ^ (y &* 19349663) ^ (t &* 83492791)))
+        h ^= h >> 33
+        h = h &* 0xff51_afd7_ed55_8ccd
+        h ^= h >> 33
+        h = h &* 0xc4ce_b9fe_1a85_ec53
+        h ^= h >> 33
+        return Double(h & 0xFFFF) / Double(0xFFFF)
     }
 }
 
