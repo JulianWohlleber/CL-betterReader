@@ -37,6 +37,7 @@ struct ChaptersView: View {
 
     /// Continuous chapter position. 3.0 is chapter index 3 fully open; 3.5 is
     /// half way between three and four, with both half open.
+    @State private var showLibrary = false
     @State private var position: Double = 0
     @State private var dragAnchor: Double = 0
     @State private var isDragging = false
@@ -50,11 +51,14 @@ struct ChaptersView: View {
     private var count: Int { max(1, book.chapters.count) }
 
     var body: some View {
-        GeometryReader { geo in
-            accordion(viewport: geo.size, width: geo.size.width)
+        VStack(spacing: 0) {
+            header
+            GeometryReader { geo in
+                accordion(viewport: geo.size, width: geo.size.width)
+            }
         }
-        // The ground belongs to the panel this stands in, which is the
-        // player opened out; here it only fills what it was given.
+        // The ground belongs to the panel this stands in; here the index only
+        // fills what it was given.
         .background(theme.paperC)
         .onAppear {
             let start = book.chapters.firstIndex { $0.id == startChapterID } ?? 0
@@ -63,10 +67,62 @@ struct ChaptersView: View {
         }
     }
 
-    // No header. The index is a panel standing over the book, not a screen
-    // you went to: there is nothing to be done in it but pick a chapter, and
-    // the black behind it is the way out. `shelf` is kept for the title and
-    // for the way out to the library, which has yet to find its new place.
+    /// One line across the top of the panel: out of the book, which book, and
+    /// out of the panel.
+    ///
+    /// Not the old header come back. That one was a screen's chrome — a bar
+    /// with words on it, Done at the right — and this is three marks on the
+    /// panel's own paper: the shelf on the left, the book's name in the
+    /// middle, and the cross that shuts it on the right. The black behind the
+    /// panel still closes it; the cross is for the thumb that is already up
+    /// here, on a phone where the top of the screen is a reach.
+    private var header: some View {
+        ZStack {
+            Text(shelf.openBook.title)
+                .font(.ramsMedium(13))
+                .foregroundStyle(theme.inkC)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .padding(.horizontal, Grid.x(5))
+
+            HStack(spacing: 0) {
+                Button { showLibrary = true } label: {
+                    Image(systemName: "book")
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(theme.inkC)
+                        .frame(width: Grid.x(4), height: Grid.x(4))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Library")
+
+                Spacer(minLength: 0)
+
+                Button(action: onClose) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(theme.inkMutedC)
+                        .frame(width: Grid.x(4), height: Grid.x(4))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Close")
+            }
+        }
+        .padding(.horizontal, Grid.x(1.5))
+        .frame(height: Grid.x(5.5))
+        .hairline(theme)
+        .fullScreenCover(isPresented: $showLibrary) {
+            LibraryView(shelf: shelf,
+                        progress: progress,
+                        onOpen: { book in
+                            shelf.open(book)
+                            showLibrary = false
+                            onClose()          // and out of the old book's index
+                        },
+                        onClose: { showLibrary = false })
+        }
+    }
 
     // MARK: - Layout
 

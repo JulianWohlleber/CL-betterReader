@@ -240,7 +240,7 @@ struct ReaderScreen: View {
                              // off to: the index is for finding your way back.
                              startChapterID: book.chapterID(ofSentence: viewModel.audio.currentSentenceID)
                                  ?? viewModel.viewChapterID)
-                    .padding(.vertical, Grid.x(1.5))
+                    .padding(.bottom, Grid.x(1))
                     .transition(.opacity)
             }
         }
