@@ -25,10 +25,13 @@ struct ChaptersView: View {
     /// The sentence to jump to. Call with Section.firstSentenceID or Chapter.firstSentenceID.
     /// The sentence to go to, and whether to be read to once there.
     let onPick: (Int, Bool) -> Void
+    /// The way out. Not `dismiss`: the index is no longer presented over the
+    /// reader but grown out of its player, so closing it is the reader's own
+    /// movement and the index only asks for it.
+    let onClose: () -> Void
     /// The chapter to open on, so the overview starts where the reader is.
     var startChapterID: Int = 0
 
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
     private var theme: RamsTheme { RamsTheme.current(scheme) }
 
@@ -54,7 +57,9 @@ struct ChaptersView: View {
                 accordion(viewport: geo.size, width: geo.size.width)
             }
         }
-        .background(theme.paperC.ignoresSafeArea())
+        // The ground belongs to the panel this stands in, which is the
+        // player opened out; here it only fills what it was given.
+        .background(theme.paperC)
         .onAppear {
             let start = book.chapters.firstIndex { $0.id == startChapterID } ?? 0
             position = Double(start)
@@ -83,7 +88,7 @@ struct ChaptersView: View {
                 .minimumScaleFactor(0.7)
 
             Spacer(minLength: Grid.x(1))
-            Button("Done") { dismiss() }.panelLabel(theme)
+            Button("Done") { onClose() }.panelLabel(theme)
         }
         .padding(.horizontal, Grid.margin)
         .frame(height: Grid.x(7))
@@ -94,7 +99,7 @@ struct ChaptersView: View {
                         onOpen: { book in
                             shelf.open(book)
                             showLibrary = false
-                            dismiss()          // and out of the old book's index
+                            onClose()          // and out of the old book's index
                         },
                         onClose: { showLibrary = false })
         }
@@ -290,7 +295,7 @@ struct ChaptersView: View {
                 Button {
                     if openness > 0.9 {
                         onPick(chapter.firstSentenceID, false)   // go there, do not read
-                        dismiss()
+                        onClose()
                     } else {
                         withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
                             position = Double(index)
@@ -316,7 +321,7 @@ struct ChaptersView: View {
                     Button {
                         onPick(progress.resumePoint(from: chapter.firstSentenceID,
                                                     through: chapter.lastSentenceID), true)
-                        dismiss()
+                        onClose()
                     } label: {
                         ResumeButton(
                             started: progress.fraction(from: chapter.firstSentenceID,
@@ -340,7 +345,7 @@ struct ChaptersView: View {
                                                        through: section.lastSentenceID)
                         Button {
                             onPick(section.firstSentenceID, false)
-                            dismiss()
+                            onClose()
                         } label: {
                             ZStack(alignment: .leading) {
                                 // Its own ground, so the tile's fill is read as

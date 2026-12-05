@@ -96,7 +96,7 @@ struct ReaderScreen: View {
                                   : nil,
                               bottomInset: bottomInset,
                               hidden: $playerHidden,
-                              onChapters: { showChapters = true },
+                              onChapters: { openChapters() },
                               previewOf: { index in
                                   guard let page = pages[safe: index] else { return ("", "") }
                                   // The sentences, not the laid-out page: the
@@ -130,6 +130,14 @@ struct ReaderScreen: View {
                                   separator = nil
                                   viewModel.returnToAudio()
                               })
+
+                // The index is not another screen: it is this panel opened
+                // all the way. It grows out of the glass the chapter pill
+                // stands on and shrinks back into it when a chapter is
+                // picked, so what was pressed is visibly what opened — and
+                // the reading stays underneath the whole time rather than
+                // being replaced by a cover sliding up over it.
+                chapters(geo: geo, bottomInset: bottomInset)
 
                 // Nothing to see. It is the only thing on this screen that
                 // watches the word marker, so the page can turn the moment the
@@ -168,18 +176,66 @@ struct ReaderScreen: View {
         .onChange(of: viewModel.audio.currentSentenceID) { _, _ in
             if viewModel.followingAudio { requestedPage = nil }
         }
-        // Full screen, not a sheet: the index is a place you go to, not a panel
-        // that slides over the page, and it has its own way back out — through
-        // the chapters to the shelf.
-        .fullScreenCover(isPresented: $showChapters) {
-            ChaptersView(book: book,
-                         shelf: shelf,
-                         progress: viewModel.audio.progress,
-                         onPick: { viewModel.jump(toSentence: $0, andPlay: $1) },
-                         // Where the voice is, not where the eye wandered off
-                         // to: the index is for finding your way back.
-                         startChapterID: book.chapterID(ofSentence: viewModel.audio.currentSentenceID)
-                             ?? viewModel.viewChapterID)
+    }
+
+    // MARK: - The index, grown out of the player
+
+    /// One surface in two sizes. Closed it is exactly the player's panel —
+    /// same width, same height, same corner, same place above the home
+    /// indicator — and it carries nothing; open it is the screen. Only the
+    /// frame animates, so the growth is the player's own and needs no second
+    /// view flying in over it.
+    private func chapters(geo: GeometryProxy, bottomInset: CGFloat) -> some View {
+        let closedWidth = max(1, geo.size.width - Grid.margin * 2)
+        let shape = RoundedRectangle(cornerRadius: showChapters ? 0 : Grid.x(2.75),
+                                     style: .continuous)
+
+        return ZStack(alignment: .top) {
+            // The panel is there whether or not it is holding anything. An
+            // empty one is an `EmptyView`, which has no frame at all — so the
+            // index arrived already at full size and merely faded up, instead
+            // of the player growing into it. This keeps a body under the
+            // frame, and the frame is then a size that can be animated.
+            Color.clear
+
+            if showChapters {
+                ChaptersView(book: book,
+                             shelf: shelf,
+                             progress: viewModel.audio.progress,
+                             onPick: { viewModel.jump(toSentence: $0, andPlay: $1) },
+                             onClose: { closeChapters() },
+                             // Where the voice is, not where the eye wandered
+                             // off to: the index is for finding your way back.
+                             startChapterID: book.chapterID(ofSentence: viewModel.audio.currentSentenceID)
+                                 ?? viewModel.viewChapterID)
+                    // The panel reaches the physical edge, as the player
+                    // does; the index standing in it clears the home
+                    // indicator itself, by the same measure the player
+                    // clears it with.
+                    .padding(.bottom, max(bottomInset, Grid.x(4.25)))
+                    .transition(.opacity)
+            }
+        }
+        .frame(width: showChapters ? geo.size.width : closedWidth,
+               height: showChapters ? geo.size.height : Grid.x(9))
+        .background(theme.paperC)
+        .clipShape(shape)
+        .opacity(showChapters ? 1 : 0)
+        .padding(.bottom, showChapters ? 0 : max(bottomInset, Grid.x(4.25)))
+        // Closed it is a rectangle of nothing lying over the player, and the
+        // player has to go on answering fingers through it.
+        .allowsHitTesting(showChapters)
+    }
+
+    private func openChapters() {
+        withAnimation(.spring(response: 0.46, dampingFraction: 0.86)) {
+            showChapters = true
+        }
+    }
+
+    private func closeChapters() {
+        withAnimation(.spring(response: 0.42, dampingFraction: 0.88)) {
+            showChapters = false
         }
     }
 
