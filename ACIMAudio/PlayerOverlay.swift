@@ -464,7 +464,7 @@ struct PlayerOverlay: View {
 
 /// A control that gives under the finger. Nothing else moves on this screen,
 /// so the press has to be felt on the control itself.
-private struct PressScale: ButtonStyle {
+struct PressScale: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.92 : 1)
@@ -473,7 +473,7 @@ private struct PressScale: ButtonStyle {
     }
 }
 
-private extension View {
+extension View {
     /// Liquid Glass where the system has it, a material where it does not.
     @ViewBuilder func glassy<S: InsettableShape>(stroke: Color, shape: S) -> some View {
         if #available(iOS 26.0, *) {

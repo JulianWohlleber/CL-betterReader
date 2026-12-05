@@ -16,8 +16,15 @@ struct RootView: View {
     /// the reading either way — attaching a book stops whatever was being said
     /// — but the engine, the audio session and the synthesiser outlive it.
     @StateObject private var audio = AudioReader()
+    /// The faces of the books, looked up once and kept.
+    @StateObject private var faces = Covers()
 
-    @State private var reading = true
+    /// False for the first instant only. The app still opens in the book it
+    /// was last in — but the shelf has to exist before the book can come out
+    /// of it, and presenting in the frame the app launches in leaves the zoom
+    /// with no cover to grow from, so it falls back to the middle of the
+    /// screen and stays that way for the rest of the session.
+    @State private var reading = false
     @Namespace private var covers
 
     @Environment(\.colorScheme) private var scheme
@@ -25,6 +32,7 @@ struct RootView: View {
 
     var body: some View {
         LibraryView(shelf: shelf,
+                    faces: faces,
                     covers: covers,
                     onOpen: { book in
                         shelf.open(book)
@@ -35,7 +43,11 @@ struct RootView: View {
                     .navigationTransition(.zoom(sourceID: shelf.openBookID, in: covers))
             }
             .background(theme.paperC.ignoresSafeArea())
-            .onAppear { store.load(shelf.openBook) }
+            .task {
+                store.load(shelf.openBook)
+                try? await Task.sleep(for: .milliseconds(120))
+                reading = true
+            }
             .onChange(of: shelf.openBookID) { _, _ in store.load(shelf.openBook) }
     }
 

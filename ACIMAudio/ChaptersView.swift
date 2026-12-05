@@ -49,6 +49,9 @@ struct ChaptersView: View {
     /// A collapsed rule never gets thinner than this, even in a long book.
     private static let minimumRule: CGFloat = 4
     private static let namedRow: CGFloat = 52
+    /// Resume is a control a thumb aims at, so it is given the size a thumb
+    /// needs — the 44 points Apple asks for, not the 26 a label takes.
+    private static let controlHeight: CGFloat = 44
 
     private var count: Int { max(1, book.chapters.count) }
 
@@ -88,32 +91,35 @@ struct ChaptersView: View {
                 .padding(.horizontal, Grid.x(5))
 
             HStack(spacing: 0) {
-                Button(action: onLibrary) {
-                    Image(systemName: "book")
-                        .font(.system(size: 15, weight: .medium))
-                        .foregroundStyle(theme.inkC)
-                        .frame(width: Grid.x(4), height: Grid.x(4))
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Library")
+                chip("book", action: onLibrary)
+                    .accessibilityLabel("Library")
 
                 Spacer(minLength: 0)
 
-                Button(action: onClose) {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(theme.inkMutedC)
-                        .frame(width: Grid.x(4), height: Grid.x(4))
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Close")
+                chip("xmark", action: onClose)
+                    .accessibilityLabel("Close")
             }
         }
         .padding(.horizontal, Grid.x(1.5))
-        .frame(height: Grid.x(5.5))
+        .frame(height: Grid.x(7))
         .hairline(theme)
+    }
+
+    /// The same control the player wears, because it is the same control: a
+    /// mark the size of itself, in glass, that presses in when touched. Two
+    /// kinds of button on one screen is one kind too many.
+    private func chip(_ glyph: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: glyph)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(theme.inkC)
+                .frame(width: Grid.x(2.5), height: Grid.x(2.5))
+                .padding(.vertical, Grid.x(1))
+                .padding(.horizontal, Grid.x(1.5))
+                .glassy(stroke: theme.inkC.opacity(scheme == .dark ? 0.22 : 0.14))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(PressScale())
     }
 
     // MARK: - Layout
@@ -200,7 +206,12 @@ struct ChaptersView: View {
     /// Computed, never measured: the block above, at this width.
     private func expandedHeight(for chapter: Chapter, width: CGFloat) -> CGFloat {
         let tiles = book.sections(ofChapter: chapter.id).filter { !$0.roman.isEmpty }.count
-        var total = Grid.x(2) + 13 + Grid.x(1) + 25 + Grid.x(3)   // top, eyebrow, gap, title, bottom
+        // top, eyebrow, gap, the title however many lines it runs to, the
+        // control row under everything, bottom.
+        var total = Grid.x(2) + 13 + Grid.x(1)
+            + titleHeight(chapter, width: width)
+            + Grid.x(1.5) + Self.controlHeight
+            + Grid.x(3)
         if tiles > 0 {
             let usable = width - Grid.margin * 2
             let columns = max(1, Int((usable + Grid.x(1)) / (44 + Grid.x(1))))
@@ -208,6 +219,21 @@ struct ChaptersView: View {
             total += Grid.x(1) + CGFloat(rows) * 44 + CGFloat(rows - 1) * Grid.x(1)
         }
         return total
+    }
+
+    /// How tall the open chapter's title is, measured rather than assumed.
+    ///
+    /// It used to be assumed — one line, 25 points — and so a long title was
+    /// cut off with an ellipsis to make the assumption true. A chapter's name
+    /// is the one thing the index exists to show; it gets as many lines as it
+    /// needs, and the row is told how many that is.
+    private func titleHeight(_ chapter: Chapter, width: CGFloat) -> CGFloat {
+        let box = (title(chapter) as NSString).boundingRect(
+            with: CGSize(width: max(1, width - Grid.margin * 2), height: .greatestFiniteMagnitude),
+            options: [.usesLineFragmentOrigin, .usesFontLeading],
+            attributes: [.font: RamsFont.medium(21)],
+            context: nil)
+        return ceil(box.height)
     }
 
     private func row(index: Int, chapter: Chapter, width: CGFloat, height: CGFloat) -> some View {
@@ -302,48 +328,30 @@ struct ChaptersView: View {
             // Centred, not on the baseline: the control beside the title is a
             // standing object and a baseline hangs it too low against type
             // this size.
-            HStack(alignment: .center, spacing: Grid.x(1)) {
-                Button {
-                    if openness > 0.9 {
-                        onPick(chapter.firstSentenceID, false)   // go there, do not read
-                        onClose()
-                    } else {
-                        withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
-                            position = Double(index)
-                        }
-                        dragAnchor = Double(index)
-                    }
-                } label: {
-                    Text(title(chapter))
-                        .font(.custom("HelveticaNeue", size: 16 + 5 * CGFloat(openness))
-                                .weight(openness > 0.5 ? .medium : .regular))
-                        .foregroundStyle(theme.inkMutedC.mix(with: theme.paperC, by: openness))
-                        .lineLimit(1)
-                }
-                .buttonStyle(.plain)
-
+            Button {
                 if openness > 0.9 {
-                    Spacer(minLength: Grid.x(1))
-                    // Carry on where this chapter was left, rather than from
-                    // its first word. Going to a chapter and resuming it are
-                    // different wishes and have different controls — and this
-                    // one is the only thing on the open row that acts, so it
-                    // is named rather than left as a glyph to be guessed at.
-                    Button {
-                        onPick(progress.resumePoint(from: chapter.firstSentenceID,
-                                                    through: chapter.lastSentenceID), true)
-                        onClose()
-                    } label: {
-                        ResumeButton(
-                            started: progress.fraction(from: chapter.firstSentenceID,
-                                                       through: chapter.lastSentenceID) > 0.005,
-                            theme: theme
-                        )
+                    onPick(chapter.firstSentenceID, false)   // go there, do not read
+                    onClose()
+                } else {
+                    withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
+                        position = Double(index)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Read this chapter")
+                    dragAnchor = Double(index)
                 }
+            } label: {
+                // The whole of it. A collapsing row keeps to one line because
+                // there is no room for two, but the open chapter is the thing
+                // being looked at and is never abbreviated.
+                Text(title(chapter))
+                    .font(.custom("HelveticaNeue", size: 16 + 5 * CGFloat(openness))
+                            .weight(openness > 0.5 ? .medium : .regular))
+                    .foregroundStyle(theme.inkMutedC.mix(with: theme.paperC, by: openness))
+                    .multilineTextAlignment(.leading)
+                    .lineLimit(openness > 0.9 ? nil : 1)
+                    .fixedSize(horizontal: false, vertical: openness > 0.9)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .buttonStyle(.plain)
             .padding(.top, Grid.x(1) * CGFloat(openness))
 
             if openness > 0.001, !tiles.isEmpty {
@@ -380,6 +388,31 @@ struct ChaptersView: View {
                 }
                 .padding(.top, Grid.x(1))
                 .opacity(openness)
+            }
+
+            if openness > 0.9 {
+                // Carry on where this chapter was left, rather than from its
+                // first word. Going to a chapter and resuming it are different
+                // wishes and have different controls — and this one acts, so
+                // it stands alone at the foot on the right, where a thumb
+                // comes to rest, rather than crowding the title.
+                HStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    Button {
+                        onPick(progress.resumePoint(from: chapter.firstSentenceID,
+                                                    through: chapter.lastSentenceID), true)
+                        onClose()
+                    } label: {
+                        ResumeButton(
+                            started: progress.fraction(from: chapter.firstSentenceID,
+                                                       through: chapter.lastSentenceID) > 0.005,
+                            theme: theme
+                        )
+                    }
+                    .buttonStyle(PressScale())
+                    .accessibilityLabel("Read this chapter")
+                }
+                .padding(.top, Grid.x(1.5))
             }
         }
         .padding(.top, Grid.x(2))
@@ -443,17 +476,17 @@ private struct ResumeButton: View {
     let theme: RamsTheme
 
     var body: some View {
-        HStack(spacing: Grid.x(0.75)) {
+        HStack(spacing: Grid.x(1)) {
             Image(systemName: started ? "play.fill" : "book")
-                .font(.system(size: 9, weight: .bold))
+                .font(.system(size: 12, weight: .bold))
             Text(started ? "Resume" : "Read")
-                .font(.ramsMedium(10))
-                .tracking(1.2)
+                .font(.ramsMedium(12))
+                .tracking(1.4)
                 .textCase(.uppercase)
         }
         .foregroundStyle(theme.inkC)
-        .padding(.horizontal, Grid.x(1.25))
-        .padding(.vertical, Grid.x(0.75))
+        .padding(.horizontal, Grid.x(2.25))
+        .frame(height: Grid.x(5.5))
         .background(theme.paperC, in: Capsule())
         .contentShape(Capsule())
         .accessibilityHidden(true)

@@ -10,6 +10,7 @@ import UniformTypeIdentifiers
 /// grow out of.
 struct LibraryView: View {
     @ObservedObject var shelf: Shelf
+    @ObservedObject var faces: Covers
     /// The space the covers and the opened book share, so the one can grow
     /// out of the other.
     let covers: Namespace.ID
@@ -73,9 +74,10 @@ struct LibraryView: View {
             onOpen(book)
         } label: {
             VStack(alignment: .leading, spacing: Grid.x(1)) {
-                BookCover(book: book, theme: theme)
+                BookCover(book: book, face: faces.face(of: book), theme: theme)
                     .shadow(color: .black.opacity(scheme == .dark ? 0.5 : 0.18),
                             radius: 10, y: 6)
+                    .task { faces.look(for: book) }
                     // The place the book comes out of, and goes back into.
                     .matchedTransitionSource(id: book.id, in: covers)
 
@@ -128,6 +130,7 @@ struct LibraryView: View {
             let file = "\(id).json"
             try imported.corpus.write(to: Shelf.supportDirectory.appendingPathComponent(file),
                                       options: .atomic)
+            if let cover = imported.cover { Covers.keep(cover, for: id) }
             shelf.add(BookRef(id: id,
                               title: imported.title,
                               author: imported.author.isEmpty ? "Imported" : imported.author,
@@ -150,6 +153,9 @@ struct LibraryView: View {
 /// thumbnail on the shelf and the full-size face it opens out of.
 struct BookCover: View {
     let book: BookRef
+    /// The book's own face, where it has one. Everything below is what to do
+    /// when it does not.
+    var face: UIImage?
     let theme: RamsTheme
 
     /// A number that does not change between launches. `hashValue` does — it
@@ -171,6 +177,21 @@ struct BookCover: View {
     private var bar: CGFloat { 0.32 + CGFloat(tone % 5) * 0.17 }
 
     var body: some View {
+        if let face {
+            Image(uiImage: face)
+                .resizable()
+                .aspectRatio(contentMode: .fill)
+                .frame(maxWidth: .infinity)
+                .aspectRatio(2.0 / 3.0, contentMode: .fit)
+                .clipped()
+                .overlay { Rectangle().stroke(theme.hairlineC, lineWidth: 0.5) }
+        } else {
+            drawn
+        }
+    }
+
+    /// The face for a book that has none: set, not illustrated.
+    private var drawn: some View {
         GeometryReader { geo in
             let w = geo.size.width
             VStack(alignment: .leading, spacing: 0) {

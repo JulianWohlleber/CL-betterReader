@@ -113,6 +113,9 @@ enum Epub {
         let author: String
         let language: String
         let corpus: Data
+        /// The book's own cover, as it lies in the archive. A book that has a
+        /// face should show it; only one that has none gets a drawn one.
+        let cover: Data?
     }
 
     enum Failure: LocalizedError {
@@ -155,6 +158,36 @@ enum Epub {
         }
         let order = tags("itemref", in: opf).compactMap { attribute("idref", in: $0) }
 
+        // The cover, said two ways. EPUB 3 marks the manifest item itself —
+        // `properties="cover-image"`; EPUB 2 has no such property and points
+        // at the item from the metadata instead, `<meta name="cover"
+        // content="id">`. Both are common in the wild, so both are read, and
+        // a file called cover.* is the last resort for the books that declare
+        // nothing at all.
+        var coverHref: String?
+        for item in tags("item", in: opf)
+        where (attribute("properties", in: item) ?? "").contains("cover-image") {
+            coverHref = attribute("href", in: item)
+        }
+        if coverHref == nil {
+            for meta in tags("meta", in: opf)
+            where attribute("name", in: meta) == "cover" {
+                if let id = attribute("content", in: meta) { coverHref = hrefByID[id] }
+            }
+        }
+        let cover = coverHref
+            .map { base.isEmpty ? $0 : "\(base)/\($0)" }
+            .flatMap { path in
+                entries.first { $0.name == (path.removingPercentEncoding ?? path) || $0.name == path }
+            }
+            .flatMap { Zip.read($0, from: data) }
+            ?? entries.first { entry in
+                let name = (entry.name as NSString).lastPathComponent.lowercased()
+                return name.hasPrefix("cover") &&
+                    ["jpg", "jpeg", "png"].contains((name as NSString).pathExtension)
+            }
+            .flatMap { Zip.read($0, from: data) }
+
         var chapters: [[String: Any]] = []
         for idref in order {
             guard let href = hrefByID[idref] else { continue }
@@ -180,7 +213,8 @@ enum Epub {
         ]
         return Imported(title: title, author: author,
                         language: language.hasPrefix("de") ? "de" : "en-us",
-                        corpus: try JSONSerialization.data(withJSONObject: corpus))
+                        corpus: try JSONSerialization.data(withJSONObject: corpus),
+                        cover: cover)
     }
 
     // MARK: - Markup, read rather than parsed

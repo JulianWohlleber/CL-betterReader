@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 
 /// One book the reader can open.
 ///
@@ -119,5 +120,105 @@ final class Shelf: ObservableObject {
         UserDefaults.standard.removeObject(forKey: "progress.\(book.id).v1")
         books = Self.shipped + imported
         if openBookID == book.id { openBookID = Self.shipped[0].id }
+    }
+}
+
+/// Where a book's face comes from.
+///
+/// Three sources, in order of how much they know about the book:
+///
+/// 1. The book itself. An EPUB usually carries its own cover, and that is the
+///    real one — it is what the publisher put on it. It is written out beside
+///    the corpus at import, so it costs nothing afterwards.
+/// 2. Open Library, for the books shipped with the app. They have no file to
+///    carry a cover, and their titles are public facts rather than anything of
+///    the reader's — which is why the lookup is *only* ever done for those.
+///    A book the reader brought in is never named to anyone.
+/// 3. Nothing, and then `BookCover` sets one.
+///
+/// Whatever is found is written to disk, so a book is looked up once ever.
+@MainActor
+final class Covers: ObservableObject {
+
+    @Published private(set) var faces: [String: UIImage] = [:]
+    private var asked: Set<String> = []
+
+    nonisolated static var directory: URL {
+        let dir = Shelf.supportDirectory.appendingPathComponent("Covers", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }
+
+    nonisolated static func url(for id: String) -> URL {
+        directory.appendingPathComponent("\(id).img")
+    }
+
+    /// A cover that came out of the book. Written at import, read ever after.
+    nonisolated static func keep(_ data: Data, for id: String) {
+        try? data.write(to: url(for: id), options: .atomic)
+    }
+
+    func face(of book: BookRef) -> UIImage? { faces[book.id] }
+
+    /// Find this book's face, once. Safe to call from every redraw.
+    func look(for book: BookRef) {
+        guard faces[book.id] == nil, !asked.contains(book.id) else { return }
+        asked.insert(book.id)
+
+        if let data = try? Data(contentsOf: Self.url(for: book.id)),
+           let image = UIImage(data: data) {
+            faces[book.id] = image
+            return
+        }
+        // Only the shipped books are asked about, and only once: an imported
+        // book's title belongs to the reader, not to a search engine.
+        guard !book.isImported else { return }
+        Task { [weak self] in
+            guard let image = await Self.fetch(book) else { return }
+            await MainActor.run { self?.faces[book.id] = image }
+        }
+    }
+
+    // MARK: - Open Library
+
+    /// The author as a search engine would know them: "Goethe, 1808" is a
+    /// line for a cover, not a name to look up.
+    private static func searchable(_ author: String) -> String {
+        guard let comma = author.lastIndex(of: ",") else { return author }
+        let tail = author[author.index(after: comma)...].trimmingCharacters(in: .whitespaces)
+        return Int(tail) == nil ? author : String(author[..<comma])
+    }
+
+    private static func fetch(_ book: BookRef) async -> UIImage? {
+        var search = URLComponents(string: "https://openlibrary.org/search.json")
+        search?.queryItems = [
+            URLQueryItem(name: "title", value: book.title),
+            URLQueryItem(name: "author", value: searchable(book.author)),
+            URLQueryItem(name: "fields", value: "cover_i"),
+            URLQueryItem(name: "limit", value: "8"),
+        ]
+        guard let url = search?.url else { return nil }
+
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 12
+        // A plain, generic client: the lookup says what it is for and nothing
+        // about whose shelf it is.
+        request.setValue("BookReader/1.0 (cover lookup)", forHTTPHeaderField: "User-Agent")
+
+        guard let (data, _) = try? await URLSession.shared.data(for: request),
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let docs = json["docs"] as? [[String: Any]],
+              let id = docs.compactMap({ $0["cover_i"] as? Int }).first,
+              let face = URL(string: "https://covers.openlibrary.org/b/id/\(id)-L.jpg"),
+              let (bytes, response) = try? await URLSession.shared.data(from: face),
+              (response as? HTTPURLResponse)?.statusCode == 200,
+              // Open Library answers a missing cover with a 1×1 pixel rather
+              // than a 404, so the picture itself has to be looked at.
+              bytes.count > 2_000,
+              let image = UIImage(data: bytes), image.size.width > 10
+        else { return nil }
+
+        keep(bytes, for: book.id)
+        return image
     }
 }
