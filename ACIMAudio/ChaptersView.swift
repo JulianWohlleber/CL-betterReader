@@ -37,7 +37,6 @@ struct ChaptersView: View {
 
     /// Continuous chapter position. 3.0 is chapter index 3 fully open; 3.5 is
     /// half way between three and four, with both half open.
-    @State private var showLibrary = false
     @State private var position: Double = 0
     @State private var dragAnchor: Double = 0
     @State private var isDragging = false
@@ -51,11 +50,8 @@ struct ChaptersView: View {
     private var count: Int { max(1, book.chapters.count) }
 
     var body: some View {
-        VStack(spacing: 0) {
-            header
-            GeometryReader { geo in
-                accordion(viewport: geo.size, width: geo.size.width)
-            }
+        GeometryReader { geo in
+            accordion(viewport: geo.size, width: geo.size.width)
         }
         // The ground belongs to the panel this stands in, which is the
         // player opened out; here it only fills what it was given.
@@ -67,43 +63,10 @@ struct ChaptersView: View {
         }
     }
 
-    private var header: some View {
-        HStack(spacing: Grid.x(2)) {
-            // The way out of the book, not just out of the index. One step
-            // further back than Done, and on the side a back always lives.
-            Button { showLibrary = true } label: {
-                HStack(spacing: Grid.x(0.5)) {
-                    BackMark(theme: theme)
-                    Text("Library").panelLabel(theme)
-                }
-                .padding(.vertical, Grid.x(1))
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-
-            Text(shelf.openBook.title)
-                .font(.ramsMedium(17))
-                .foregroundStyle(theme.inkC)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-
-            Spacer(minLength: Grid.x(1))
-            Button("Done") { onClose() }.panelLabel(theme)
-        }
-        .padding(.horizontal, Grid.margin)
-        .frame(height: Grid.x(7))
-        .hairline(theme)
-        .fullScreenCover(isPresented: $showLibrary) {
-            LibraryView(shelf: shelf,
-                        progress: progress,
-                        onOpen: { book in
-                            shelf.open(book)
-                            showLibrary = false
-                            onClose()          // and out of the old book's index
-                        },
-                        onClose: { showLibrary = false })
-        }
-    }
+    // No header. The index is a panel standing over the book, not a screen
+    // you went to: there is nothing to be done in it but pick a chapter, and
+    // the black behind it is the way out. `shelf` is kept for the title and
+    // for the way out to the library, which has yet to find its new place.
 
     // MARK: - Layout
 

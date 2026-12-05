@@ -23,6 +23,9 @@ struct ReaderScreen: View {
     /// turning to the next one would resolve back to the page you were on.
     /// Browsing is a page, and only the voice moves by sentence.
     @State private var requestedPage: Int?
+    /// Where the chapter pill is standing, reported by the player. The index
+    /// comes out of it, so it has to be measured rather than guessed.
+    @State private var pillFrame: CGRect = .zero
 
     @Environment(\.colorScheme) private var scheme
     @AppStorage("readerFontSize") private var fontSize: Double = 19
@@ -131,12 +134,13 @@ struct ReaderScreen: View {
                                   viewModel.returnToAudio()
                               })
 
-                // The index is not another screen: it is this panel opened
-                // all the way. It grows out of the glass the chapter pill
-                // stands on and shrinks back into it when a chapter is
-                // picked, so what was pressed is visibly what opened — and
-                // the reading stays underneath the whole time rather than
-                // being replaced by a cover sliding up over it.
+                // The index is not another screen: it is a panel that comes
+                // out of the chapter pill and stands over the book, with the
+                // book darkened behind it. What was pressed is visibly what
+                // opened, and the reading never goes away — it only steps
+                // back into the dark for as long as the index is up.
+                scrim
+
                 chapters(geo: geo, bottomInset: bottomInset)
 
                 // Nothing to see. It is the only thing on this screen that
@@ -159,6 +163,10 @@ struct ReaderScreen: View {
                            })
             }
         }
+        .coordinateSpace(name: PillFrame.space)
+        .onPreferenceChange(PillFrame.self) { frame in
+            pillFrame = frame
+        }
         .ignoresSafeArea(edges: .bottom)
         // The page between two chapters is a field of colour to the physical
         // edges. The pager cannot reach past the status bar, so the screen
@@ -178,24 +186,48 @@ struct ReaderScreen: View {
         }
     }
 
-    // MARK: - The index, grown out of the player
+    // MARK: - The index, grown out of the chapter pill
 
-    /// One surface in two sizes. Closed it is exactly the player's panel —
-    /// same width, same height, same corner, same place above the home
-    /// indicator — and it carries nothing; open it is the screen. Only the
-    /// frame animates, so the growth is the player's own and needs no second
-    /// view flying in over it.
+    /// The book, stepped back.
+    ///
+    /// Black rather than a blur: the index is a thing standing in front of the
+    /// page, and what is behind a thing is in its shadow. It is also the way
+    /// out — the panel has no Done, because the whole of the rest of the
+    /// screen is one.
+    private var scrim: some View {
+        Color.black
+            .opacity(showChapters ? 0.55 : 0)
+            .ignoresSafeArea()
+            .allowsHitTesting(showChapters)
+            .onTapGesture { closeChapters() }
+    }
+
+    /// The index, which is the chapter pill opened.
+    ///
+    /// Closed it is exactly the pill — the player reports where that ended up,
+    /// since only the player knows; open it is a panel standing over the book,
+    /// its foot where the player's foot is and the page still showing above
+    /// it. One rectangle moving between two places, so the thing pressed is
+    /// the thing that opens and the way back is the way it came.
     private func chapters(geo: GeometryProxy, bottomInset: CGFloat) -> some View {
-        let closedWidth = max(1, geo.size.width - Grid.margin * 2)
-        let shape = RoundedRectangle(cornerRadius: showChapters ? 0 : Grid.x(2.75),
+        let shut = pillFrame == .zero
+            ? CGRect(x: geo.size.width / 2 - 60,
+                     y: geo.size.height - Grid.x(13), width: 120, height: Grid.x(4.5))
+            : pillFrame
+        let foot = geo.size.height - max(bottomInset, Grid.x(4.25))
+        let open = CGRect(x: Grid.margin,
+                          y: Grid.x(7),
+                          width: max(1, geo.size.width - Grid.margin * 2),
+                          height: max(1, foot - Grid.x(7)))
+        let rect = showChapters ? open : shut
+        let shape = RoundedRectangle(cornerRadius: showChapters ? Grid.x(2.75) : shut.height / 2,
                                      style: .continuous)
 
         return ZStack(alignment: .top) {
-            // The panel is there whether or not it is holding anything. An
-            // empty one is an `EmptyView`, which has no frame at all — so the
-            // index arrived already at full size and merely faded up, instead
-            // of the player growing into it. This keeps a body under the
-            // frame, and the frame is then a size that can be animated.
+            // The panel exists whether or not it is holding anything. An empty
+            // one is an `EmptyView`, which has no frame at all — so the index
+            // would arrive already at full size and merely fade up, instead of
+            // the pill growing into it.
             Color.clear
 
             if showChapters {
@@ -208,22 +240,18 @@ struct ReaderScreen: View {
                              // off to: the index is for finding your way back.
                              startChapterID: book.chapterID(ofSentence: viewModel.audio.currentSentenceID)
                                  ?? viewModel.viewChapterID)
-                    // The panel reaches the physical edge, as the player
-                    // does; the index standing in it clears the home
-                    // indicator itself, by the same measure the player
-                    // clears it with.
-                    .padding(.bottom, max(bottomInset, Grid.x(4.25)))
+                    .padding(.vertical, Grid.x(1.5))
                     .transition(.opacity)
             }
         }
-        .frame(width: showChapters ? geo.size.width : closedWidth,
-               height: showChapters ? geo.size.height : Grid.x(9))
+        .frame(width: rect.width, height: rect.height)
         .background(theme.paperC)
         .clipShape(shape)
+        .shadow(color: .black.opacity(showChapters ? 0.3 : 0), radius: 28, y: 10)
         .opacity(showChapters ? 1 : 0)
-        .padding(.bottom, showChapters ? 0 : max(bottomInset, Grid.x(4.25)))
-        // Closed it is a rectangle of nothing lying over the player, and the
-        // player has to go on answering fingers through it.
+        .position(x: rect.midX, y: rect.midY)
+        // Shut, it is the pill's own rectangle lying over the pill, and the
+        // pill has to go on answering fingers through it.
         .allowsHitTesting(showChapters)
     }
 

@@ -343,6 +343,14 @@ struct PlayerOverlay: View {
                 // The same words in the same place, without the glass.
                 .overlay { if hidden { placeLabel(muted: true) } }
                 .contentShape(Capsule())
+                // Where this pill stands, so the index can come out of it
+                // rather than out of the screen.
+                .background {
+                    GeometryReader { pill in
+                        Color.clear.preference(key: PillFrame.self,
+                                               value: pill.frame(in: .named(PillFrame.space)))
+                    }
+                }
         }
         .buttonStyle(PressScale())
         .disabled(hidden)
@@ -524,5 +532,20 @@ extension Collection {
     /// and a page list can be a frame apart.
     subscript(safe index: Index) -> Element? {
         indices.contains(index) ? self[index] : nil
+    }
+}
+
+
+/// The chapter pill's place on screen.
+///
+/// The index opens out of the control that was pressed, and only the player
+/// knows where that control ended up: the pill is centred between two
+/// spacers and its width is whatever the chapter's name takes.
+struct PillFrame: PreferenceKey {
+    static let space = "reader"
+    static let defaultValue: CGRect = .zero
+    static func reduce(value: inout CGRect, nextValue: () -> CGRect) {
+        let next = nextValue()
+        if next != .zero { value = next }
     }
 }
