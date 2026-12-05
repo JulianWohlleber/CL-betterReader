@@ -210,7 +210,7 @@ struct PlayerOverlay: View {
 
             // The reading edge, alive while it speaks.
             if viewModel.audio.isPlaying, let readEdge {
-                Grain(light: theme.paperC, dark: theme.inkC)
+                Grain()
                     .frame(width: Grid.x(9))
                     .offset(x: readEdge - Grid.x(9))
                     .allowsHitTesting(false)
@@ -491,49 +491,54 @@ extension View {
     }
 }
 
-/// The reading edge, rustling.
+/// The reading edge, grained.
 ///
-/// Television snow rather than sparks. Nothing on it is a shape you could
-/// point at: a field of grain the width of a thumb, at full strength where
-/// the voice has got to and gone entirely a thumb's width to the left of it,
-/// so the band is a gradient into the orange and not an object lying on it.
+/// Not sparks and not snow: a grain so fine it is a change of surface rather
+/// than anything on it. There were scratched film lines over it for a while
+/// too, and they were wrong — a band nine units wide is not enough room for a
+/// worn print, and a line across it is a thing to look at.
 ///
-/// The field travels leftwards — back over the words already said — and
-/// renews itself twenty times a second, which is the two halves of what a
-/// detuned set does: it drifts, and it crawls.
+/// It is at full strength where the voice has got to and gone entirely a
+/// thumb's width to the left of that, so the band is a gradient into the
+/// orange and never an object lying on it. The whole of it travels leftwards,
+/// back over the words already said, while the grain itself crawls — a print
+/// running through a gate.
 ///
 /// Drawn in one `Canvas` from a hash of each cell's place in the field,
-/// column by column: no particle objects, nothing allocated per frame, and
-/// the same figure on every device. A column is one fill, so the whole band
-/// costs a few dozen draws however many cells are lit.
+/// column by column: nothing is allocated per frame and the figure is the
+/// same on every device.
 private struct Grain: View {
-    let light: Color
-    let dark: Color
 
-    /// Grain at pixel size reads as a smudge at arm's length; at 2pt it
-    /// reads as grain.
-    private static let cell: CGFloat = 2
-    /// Points a second the field travels. Slow enough to be noticed only
-    /// once you look at it.
-    private static let drift: CGFloat = 16
-    /// How often the field renews. A television is faster; this is a band
-    /// 9 units wide at the foot of a page of prose.
-    private static let fps: Double = 20
+    /// Plain white and plain black, at the strength of a breath. Grain has
+    /// no colour of its own — it is the surface the picture is on, and the
+    /// moment it takes a tint it becomes part of the picture.
+    private static let white = Color(white: 1)
+    private static let black = Color(white: 0)
+
+    /// A point. Grain any coarser stops being a surface and starts being a
+    /// pattern, and a pattern is something to look at.
+    private static let cell: CGFloat = 1
+    /// Points a second the field travels — slow enough that it is noticed
+    /// only once the eye is already there.
+    private static let drift: CGFloat = 11
+    /// How often the grain renews. Film is twenty-four; this is less, and
+    /// is as fast as a surface needs to crawl.
+    private static let fps: Double = 18
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1 / Self.fps)) { timeline in
             let t = timeline.date.timeIntervalSinceReferenceDate
             Canvas(opaque: false, rendersAsynchronously: true) { context, size in
-                let cell = Self.cell
                 guard size.width > 0, size.height > 0 else { return }
+                let cell = Self.cell
                 // One column over, so sliding the field never bares an edge.
                 let columns = Int(ceil(size.width / cell)) + 1
                 let rows = Int(ceil(size.height / cell))
 
                 // The cells stay where they are; which part of the field each
-                // one shows is what moves. Whole cells are stepped through the
-                // index and the remainder is slid, so the travel is smooth
-                // rather than a two-point stutter.
+                // one shows is what moves. Whole cells step through the index
+                // and the remainder is slid, so the travel is smooth rather
+                // than a stutter from cell to cell.
                 let travel = CGFloat(t) * Self.drift
                 let whole = (travel / cell).rounded(.down)
                 let slide = travel - whole * cell
@@ -542,37 +547,33 @@ private struct Grain: View {
 
                 for cx in 0..<columns {
                     let x = CGFloat(cx) * cell - slide
-                    // Into the orange on the left, full at the edge. Cubed:
-                    // a long tail and a short head, so the band has no side.
+                    // Into the orange on the left, full at the edge. Squared
+                    // rather than steeper: a gradient long enough that the
+                    // band has no side to it.
                     let ramp = min(max((x + cell) / size.width, 0), 1)
-                    let reach = Double(ramp * ramp * ramp)
-                    guard reach > 0.02 else { continue }
+                    let reach = Double(ramp * ramp)
+                    guard reach > 0.03 else { continue }
+                    let column = cx + column0
 
-                    var bright = Path(), faint = Path(), shade = Path()
+                    // Two fields over one another: one
+                    // that only travels, so the drift can be seen, and one
+                    // that is new every frame, so it crawls. Either alone is
+                    // wrong — a field that only travels is a texture being
+                    // slid across the screen, and one that is wholly new
+                    // every frame holds still however fast you move it.
+                    var lit = Path(), shade = Path()
                     for cy in 0..<rows {
-                        // Two fields over one another: one that only travels,
-                        // so the drift can be seen, and one that is new every
-                        // frame, so it crawls. Either alone is wrong — a field
-                        // that only travels is a texture being slid across the
-                        // screen, and one that is wholly new every frame holds
-                        // still however fast you move it.
-                        let settled = Self.hash(cx + column0, cy, 0)
-                        let crawl = Self.hash(cx + column0, cy, face)
-                        let v = settled * 0.62 + crawl * 0.38
-                        guard v > 0.52 else { continue }   // most of it is bare
+                        let v = Self.hash(column, cy, 0) * 0.55
+                              + Self.hash(column, cy, face) * 0.45
                         let rect = CGRect(x: x, y: CGFloat(cy) * cell,
                                           width: cell, height: cell)
-                        if v > 0.78 { bright.addRect(rect) }
-                        else if v > 0.62 { faint.addRect(rect) }
-                        else { shade.addRect(rect) }
+                        if v > 0.82 { lit.addRect(rect) }
+                        else if v < 0.18 { shade.addRect(rect) }
                     }
-
-                    context.opacity = reach * 0.55
-                    context.fill(bright, with: .color(light))
-                    context.opacity = reach * 0.26
-                    context.fill(faint, with: .color(light))
-                    context.opacity = reach * 0.18
-                    context.fill(shade, with: .color(dark))
+                    context.opacity = reach * 0.15
+                    context.fill(lit, with: .color(Self.white))
+                    context.opacity = reach * 0.11
+                    context.fill(shade, with: .color(Self.black))
                 }
             }
         }
