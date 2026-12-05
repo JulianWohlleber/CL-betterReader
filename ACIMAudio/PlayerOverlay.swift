@@ -42,6 +42,13 @@ struct PlayerOverlay: View {
     /// the switch for it: press it again and the panel closes.
     @State private var settingsOpen = false
     @AppStorage("readerFontSize") private var fontSize: Double = 19
+    /// When the voice last stopped, while the grain is still running down
+    /// from it. Nil whenever it is speaking.
+    @State private var grainStopped: Date?
+    /// Whether the field is on the screen at all. It outlives the speaking
+    /// by the length of the run-down and is then taken away, so nothing is
+    /// being drawn behind a panel that is standing still.
+    @State private var grainShowing = false
 
     private var dragging: Bool { preview != nil }
     private var shownIndex: Int { clamp(preview ?? pageIndex) }
@@ -161,6 +168,20 @@ struct PlayerOverlay: View {
         // Folding the player away folds the settings with it; coming back to
         // a panel standing open on something you left behind is a surprise.
         .onChange(of: hidden) { _, away in if away { settingsOpen = false } }
+        // The grain does not stop when the voice does. It keeps its place,
+        // runs down to a stand and goes out as it does; only then is it
+        // taken off the screen.
+        .onAppear { grainShowing = viewModel.audio.isPlaying }
+        .onChange(of: viewModel.audio.isPlaying) { _, speaking in
+            grainStopped = speaking ? nil : Date()
+            if speaking { grainShowing = true }
+        }
+        .task(id: grainStopped) {
+            guard grainStopped != nil else { return }
+            try? await Task.sleep(for: .milliseconds(Grain.runDownMilliseconds))
+            guard !Task.isCancelled else { return }
+            grainShowing = false
+        }
     }
 
     // MARK: - The panel, which is the bar
@@ -190,7 +211,12 @@ struct PlayerOverlay: View {
         }
         .frame(width: width, height: panelHeight, alignment: .bottom)
         .clipShape(shape)
-        .glassy(stroke: theme.inkC.opacity(scheme == .dark ? 0.2 : 0.1), shape: shape)
+        // Not interactive glass: the system's own touch highlight washes
+        // the whole panel bright for half a second, and the panel is the
+        // bar, so pressing play flashed the read band. The controls on it
+        // answer for themselves.
+        .glassy(stroke: theme.inkC.opacity(scheme == .dark ? 0.2 : 0.1),
+                shape: shape, interactive: false)
     }
 
     /// The bottom band: how far it has been read, and where you are.
@@ -202,15 +228,23 @@ struct PlayerOverlay: View {
             Color.clear
 
             if let readEdge {
-                Rectangle()
-                    .fill(LinearGradient(colors: [theme.accentC.opacity(0.82), theme.accentC],
-                                         startPoint: .leading, endPoint: .trailing))
-                    .frame(width: max(0, readEdge))
+                // Two tones of the one orange, laid over one another and
+                // crossfaded. Not a gradient being swapped: the lit band is
+                // simply brought up over the resting one, which is a change
+                // of state you can watch happen rather than a moment that
+                // has already passed by the time you look.
+                ZStack {
+                    read(theme.accentRestC)
+                    read(theme.accentLitC)
+                        .opacity(viewModel.audio.isPlaying ? 1 : 0)
+                }
+                .frame(width: max(0, readEdge))
             }
 
-            // The reading edge, alive while it speaks.
-            if viewModel.audio.isPlaying, let readEdge {
-                Grain()
+            // The reading edge, alive while it speaks — and for a moment
+            // after it does not.
+            if grainShowing, let readEdge {
+                Grain(stopped: grainStopped)
                     .frame(width: Grid.x(9))
                     .offset(x: readEdge - Grid.x(9))
                     .allowsHitTesting(false)
@@ -237,9 +271,20 @@ struct PlayerOverlay: View {
                     .frame(height: 0.5)
             }
         }
+        // Let up and down over half a second. A transport control is a
+        // switch, and a switch that answers instantly answers with a flash.
+        .animation(.easeInOut(duration: 0.5), value: viewModel.audio.isPlaying)
         .animation(.interactiveSpring(response: 0.3, dampingFraction: 0.85), value: shownIndex)
         .animation(.interactiveSpring(response: 0.25, dampingFraction: 0.8), value: dragging)
         .allowsHitTesting(false)
+    }
+
+    /// The band itself, in one tone. Lighter at the start of the chapter
+    /// than at the reading edge, so the bar has a direction.
+    private func read(_ tone: Color) -> some View {
+        Rectangle()
+            .fill(LinearGradient(colors: [tone.opacity(0.82), tone],
+                                 startPoint: .leading, endPoint: .trailing))
     }
 
     // MARK: - The controls lying on it
@@ -475,9 +520,10 @@ struct PressScale: ButtonStyle {
 
 extension View {
     /// Liquid Glass where the system has it, a material where it does not.
-    @ViewBuilder func glassy<S: InsettableShape>(stroke: Color, shape: S) -> some View {
+    @ViewBuilder func glassy<S: InsettableShape>(stroke: Color, shape: S,
+                                                interactive: Bool = true) -> some View {
         if #available(iOS 26.0, *) {
-            self.glassEffect(.regular.interactive(), in: shape)
+            self.glassEffect(interactive ? .regular.interactive() : .regular, in: shape)
                 .overlay(shape.stroke(stroke, lineWidth: 0.5))
         } else {
             self.background(.thinMaterial, in: shape)
@@ -504,10 +550,19 @@ extension View {
 /// back over the words already said, while the grain itself crawls — a print
 /// running through a gate.
 ///
+/// Stopping the voice does not switch it off. A reel does not stop when the
+/// motor does: the field keeps its place, loses its speed over about half a
+/// second and goes out while it is still moving. Both the travel and the
+/// renewal hang off one clock, so slowing that clock slows the whole field
+/// together and nothing jumps.
+///
 /// Drawn in one `Canvas` from a hash of each cell's place in the field,
 /// column by column: nothing is allocated per frame and the figure is the
 /// same on every device.
 private struct Grain: View {
+
+    /// When the voice stopped, if it has. Nil while it is speaking.
+    let stopped: Date?
 
     /// Plain white and plain black, at the strength of a breath. Grain has
     /// no colour of its own — it is the surface the picture is on, and the
@@ -524,12 +579,34 @@ private struct Grain: View {
     /// How often the grain renews. Film is twenty-four; this is less, and
     /// is as fast as a surface needs to crawl.
     private static let fps: Double = 18
+    /// How long the field takes to lose its speed once the voice stops.
+    private static let coast: Double = 0.5
+    /// And how long until there is nothing left of it. Longer than the
+    /// coast, so the last of it is still moving when it goes.
+    private static let runDown: Double = 1.1
+    /// When the field can be taken down: a little past the end of it, so
+    /// what is removed is already nothing.
+    static var runDownMilliseconds: Int { Int(runDown * 1000) + 50 }
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1 / Self.fps)) { timeline in
-            let t = timeline.date.timeIntervalSinceReferenceDate
+            let now = timeline.date.timeIntervalSinceReferenceDate
+            // One clock for the whole field. While the voice speaks it is
+            // the wall clock; once it stops, the clock itself slows to a
+            // halt, which carries the travel and the crawl down with it.
+            let since = stopped.map { max(0, now - $0.timeIntervalSinceReferenceDate) }
+            let t: Double = {
+                guard let since, let stopped else { return now }
+                return stopped.timeIntervalSinceReferenceDate
+                     + Self.coast * (1 - exp(-since / Self.coast))
+            }()
+            // Gone by the end of the run-down, and squared so it leaves
+            // quickly and then takes its time about the last of it.
+            let left = since.map { max(0, 1 - $0 / Self.runDown) } ?? 1
+            let strength = left * left
+
             Canvas(opaque: false, rendersAsynchronously: true) { context, size in
-                guard size.width > 0, size.height > 0 else { return }
+                guard size.width > 0, size.height > 0, strength > 0.004 else { return }
                 let cell = Self.cell
                 // One column over, so sliding the field never bares an edge.
                 let columns = Int(ceil(size.width / cell)) + 1
@@ -570,9 +647,9 @@ private struct Grain: View {
                         if v > 0.82 { lit.addRect(rect) }
                         else if v < 0.18 { shade.addRect(rect) }
                     }
-                    context.opacity = reach * 0.15
+                    context.opacity = reach * strength * 0.15
                     context.fill(lit, with: .color(Self.white))
-                    context.opacity = reach * 0.11
+                    context.opacity = reach * strength * 0.11
                     context.fill(shade, with: .color(Self.black))
                 }
             }
