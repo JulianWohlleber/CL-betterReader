@@ -70,13 +70,15 @@ struct ReaderScreen: View {
                 Color.clear
                     .frame(height: Grid.x(9) + max(bottomInset, Grid.x(4.25)))
                     .contentShape(Rectangle())
-                    .onTapGesture {
-                        if playerHidden {
-                            withAnimation(.spring(response: 0.42, dampingFraction: 0.82)) {
-                                playerHidden = false
-                            }
-                        }
-                    }
+                    .onTapGesture { reveal() }
+                    // A thumb at the bottom edge rolls as it lands, which is
+                    // enough to call off a tap. Anything that stays near where
+                    // it touched down counts.
+                    .gesture(DragGesture(minimumDistance: 0).onEnded { value in
+                        guard hypot(value.translation.width,
+                                    value.translation.height) < 30 else { return }
+                        reveal()
+                    }, including: playerHidden ? .all : .none)
 
                 // The player lies over the page rather than taking a strip of
                 // it, so the reading measure does not change when it goes away.
@@ -279,6 +281,14 @@ struct ReaderScreen: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+    }
+
+    /// Bring the player back out of reading mode.
+    private func reveal() {
+        guard playerHidden else { return }
+        withAnimation(.spring(response: 0.42, dampingFraction: 0.82)) {
+            playerHidden = false
         }
     }
 

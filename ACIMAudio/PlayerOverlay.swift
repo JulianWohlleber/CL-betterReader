@@ -118,8 +118,24 @@ struct PlayerOverlay: View {
                             guard !hidden else { hidden = false; return }
                             go(to: point.x, width: geo.size.width)
                         }
+                        // And a touch that rolls a little is still a press.
+                        // A thumb reaching the bottom edge of a phone never
+                        // lands square, and a tap gesture gives up at the
+                        // first millimetre of travel.
+                        .gesture(DragGesture(minimumDistance: 0).onEnded { value in
+                            guard hypot(value.translation.width,
+                                        value.translation.height) < 30 else { return }
+                            hidden = false
+                        }, including: hidden ? .all : .none)
 
                     controls
+                        // Folded away, the controls are not there. They are
+                        // drawn at nothing and the pill is switched off, but a
+                        // view at zero opacity still answers a finger — so a
+                        // touch on the place label was swallowed by a control
+                        // nobody could see, instead of reaching the strip
+                        // underneath and bringing the player back.
+                        .allowsHitTesting(!hidden)
                 }
                 .frame(height: barHeight)
                 // Over the controls as well: a finger that sets out to scrub
