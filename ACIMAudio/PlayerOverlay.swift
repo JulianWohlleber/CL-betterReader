@@ -110,7 +110,14 @@ struct PlayerOverlay: View {
                         // a drag of no distance — a drag gesture down here
                         // claims the whole touch and the controls above it
                         // never hear a press at all.
-                        .onTapGesture { point in go(to: point.x, width: geo.size.width) }
+                        // Folded away, the bar is not a bar: it is the one
+                        // place that brings the player back. Reading mode has
+                        // no visible control to press, so the strip the player
+                        // left behind has to be it.
+                        .onTapGesture { point in
+                            guard !hidden else { hidden = false; return }
+                            go(to: point.x, width: geo.size.width)
+                        }
 
                     controls
                 }

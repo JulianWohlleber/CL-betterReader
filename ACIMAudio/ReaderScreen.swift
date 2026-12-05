@@ -61,6 +61,23 @@ struct ReaderScreen: View {
                 pager(pages: pages, pageIndex: pageIndex, nextChapter: nextChapter, box: box)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
 
+                // The strip the player stands in belongs to the player across
+                // its whole width, not only where the glass is. Beside the
+                // panel lie the margins, which turn the page — so a thumb
+                // reaching for play or for the settings and landing a little
+                // wide of them used to turn the page instead. Nothing here
+                // turns a page; folded away, a touch brings the player back.
+                Color.clear
+                    .frame(height: Grid.x(9) + max(bottomInset, Grid.x(4.25)))
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        if playerHidden {
+                            withAnimation(.spring(response: 0.42, dampingFraction: 0.82)) {
+                                playerHidden = false
+                            }
+                        }
+                    }
+
                 // The player lies over the page rather than taking a strip of
                 // it, so the reading measure does not change when it goes away.
                 PlayerOverlay(viewModel: viewModel,
