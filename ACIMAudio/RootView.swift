@@ -1,32 +1,61 @@
 import SwiftUI
 
-/// What the app shows: the book that was open, while it loads, or why it could
-/// not be loaded.
+/// The shelf, and the book standing open over it.
 ///
-/// The shelf decides which book; this only reacts to it. Opening a different
-/// book is therefore one assignment, not a navigation.
+/// The library is the floor now, not a screen reached from inside a book. A
+/// book is *presented* over it, out of its own cover, and closing it puts it
+/// back on the shelf it came from — so the gesture of opening a book is the
+/// book getting larger, which is the only thing opening a book has ever been.
+///
+/// The app still starts in the book it was last in: `reading` begins true, and
+/// the shelf is behind it from the first frame, waiting.
 struct RootView: View {
     @StateObject private var shelf = Shelf()
     @StateObject private var store = BookStore()
+    /// One voice for the whole app, not one per opening. Closing a book stops
+    /// the reading either way — attaching a book stops whatever was being said
+    /// — but the engine, the audio session and the synthesiser outlive it.
+    @StateObject private var audio = AudioReader()
+
+    @State private var reading = true
+    @Namespace private var covers
 
     @Environment(\.colorScheme) private var scheme
     private var theme: RamsTheme { RamsTheme.current(scheme) }
 
     var body: some View {
-        Group {
-            switch store.state {
-            case .ready(let book):
-                ReaderScreen(book: book, ref: shelf.openBook, shelf: shelf)
-                    .id(shelf.openBookID)      // a different book is a different reader
-            case .loading:
-                WaitingView(title: shelf.openBook.title)
-            case .failed(let message):
-                FailureView(message: message)
+        LibraryView(shelf: shelf,
+                    covers: covers,
+                    onOpen: { book in
+                        shelf.open(book)
+                        reading = true
+                    })
+            .fullScreenCover(isPresented: $reading) {
+                opened
+                    .navigationTransition(.zoom(sourceID: shelf.openBookID, in: covers))
             }
+            .background(theme.paperC.ignoresSafeArea())
+            .onAppear { store.load(shelf.openBook) }
+            .onChange(of: shelf.openBookID) { _, _ in store.load(shelf.openBook) }
+    }
+
+    /// What the open book shows: itself, while it loads, or why it could not
+    /// be loaded.
+    @ViewBuilder
+    private var opened: some View {
+        switch store.state {
+        case .ready(let book):
+            ReaderScreen(book: book,
+                         ref: shelf.openBook,
+                         shelf: shelf,
+                         reader: audio,
+                         onLibrary: { reading = false })
+                .id(shelf.openBookID)      // a different book is a different reader
+        case .loading:
+            WaitingView(title: shelf.openBook.title)
+        case .failed(let message):
+            FailureView(message: message)
         }
-        .background(theme.paperC.ignoresSafeArea())
-        .onAppear { store.load(shelf.openBook) }
-        .onChange(of: shelf.openBookID) { _, _ in store.load(shelf.openBook) }
     }
 }
 

@@ -29,6 +29,9 @@ struct ChaptersView: View {
     /// reader but grown out of its player, so closing it is the reader's own
     /// movement and the index only asks for it.
     let onClose: () -> Void
+    /// Shut the book itself. The index is where that lives, because the book
+    /// mark and the book's name belong on the same line.
+    let onLibrary: () -> Void
     /// The chapter to open on, so the overview starts where the reader is.
     var startChapterID: Int = 0
 
@@ -37,7 +40,6 @@ struct ChaptersView: View {
 
     /// Continuous chapter position. 3.0 is chapter index 3 fully open; 3.5 is
     /// half way between three and four, with both half open.
-    @State private var showLibrary = false
     @State private var position: Double = 0
     @State private var dragAnchor: Double = 0
     @State private var isDragging = false
@@ -86,7 +88,7 @@ struct ChaptersView: View {
                 .padding(.horizontal, Grid.x(5))
 
             HStack(spacing: 0) {
-                Button { showLibrary = true } label: {
+                Button(action: onLibrary) {
                     Image(systemName: "book")
                         .font(.system(size: 15, weight: .medium))
                         .foregroundStyle(theme.inkC)
@@ -112,16 +114,6 @@ struct ChaptersView: View {
         .padding(.horizontal, Grid.x(1.5))
         .frame(height: Grid.x(5.5))
         .hairline(theme)
-        .fullScreenCover(isPresented: $showLibrary) {
-            LibraryView(shelf: shelf,
-                        progress: progress,
-                        onOpen: { book in
-                            shelf.open(book)
-                            showLibrary = false
-                            onClose()          // and out of the old book's index
-                        },
-                        onClose: { showLibrary = false })
-        }
     }
 
     // MARK: - Layout

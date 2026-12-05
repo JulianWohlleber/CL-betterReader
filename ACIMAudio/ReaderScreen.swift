@@ -37,11 +37,18 @@ struct ReaderScreen: View {
     private let footerHeight = Grid.x(11)
 
     let shelf: Shelf
+    /// Shut the book and go back to the shelf it came from.
+    let onLibrary: () -> Void
 
     @MainActor
-    init(book: ACIMBook, ref: BookRef, shelf: Shelf) {
+    init(book: ACIMBook,
+         ref: BookRef,
+         shelf: Shelf,
+         reader: AudioReader,
+         onLibrary: @escaping () -> Void) {
         self.shelf = shelf
-        _viewModel = StateObject(wrappedValue: ReaderViewModel(book: book, ref: ref))
+        self.onLibrary = onLibrary
+        _viewModel = StateObject(wrappedValue: ReaderViewModel(book: book, ref: ref, reader: reader))
     }
 
     var body: some View {
@@ -216,9 +223,9 @@ struct ReaderScreen: View {
             : pillFrame
         let foot = geo.size.height - max(bottomInset, Grid.x(4.25))
         let open = CGRect(x: Grid.margin,
-                          y: Grid.x(7),
+                          y: Grid.x(1),
                           width: max(1, geo.size.width - Grid.margin * 2),
-                          height: max(1, foot - Grid.x(7)))
+                          height: max(1, foot - Grid.x(1)))
         let rect = showChapters ? open : shut
         let shape = RoundedRectangle(cornerRadius: showChapters ? Grid.x(2.75) : shut.height / 2,
                                      style: .continuous)
@@ -236,6 +243,10 @@ struct ReaderScreen: View {
                              progress: viewModel.audio.progress,
                              onPick: { viewModel.jump(toSentence: $0, andPlay: $1) },
                              onClose: { closeChapters() },
+                             onLibrary: {
+                                 showChapters = false   // it goes with the book
+                                 onLibrary()
+                             },
                              // Where the voice is, not where the eye wandered
                              // off to: the index is for finding your way back.
                              startChapterID: book.chapterID(ofSentence: viewModel.audio.currentSentenceID)
