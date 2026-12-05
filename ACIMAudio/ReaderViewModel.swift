@@ -90,10 +90,21 @@ final class ReaderViewModel: ObservableObject {
         followingAudio = true
     }
 
-    /// Play returns to the page the audio is on before it resumes.
-    func pressedPlay() {
+    /// Play reads the page in front of you.
+    ///
+    /// The brief had it the other way round — play pulled the eye back to the
+    /// voice — and in the hand that is wrong: you turn to a page in order to
+    /// hear *it*, and having the book jump somewhere else the moment you press
+    /// play loses the place you just found. So the voice comes to the page, and
+    /// the chip in the player is the way back to where the voice had been.
+    ///
+    /// `id` is the first sentence of the page on screen, or nil when the voice
+    /// is already somewhere on that page: a pause in the middle of a page
+    /// resumes mid-page rather than starting it again.
+    func pressedPlay(fromSentence id: Int? = nil) {
+        if let id, id != audio.currentSentenceID { audio.seek(to: id) }
         followingAudio = true
-        viewSentenceID = audio.currentSentenceID
+        viewSentenceID = id ?? audio.currentSentenceID
         audio.play()
     }
 

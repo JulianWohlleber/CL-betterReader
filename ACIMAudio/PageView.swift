@@ -197,13 +197,12 @@ struct PageTextView: UIViewRepresentable {
         if let sentence = sentenceOnPage, let word = currentWordRange, word.length > 0 {
             // Word offsets count from the start of the sentence, which is not
             // the start of what is on this page: a sentence running over a page
-            // break continues here mid-way. The old code dropped the marker
-            // whenever the arithmetic left the string — so on exactly those
-            // pages there was no marker at all. Clamp into the part of the
-            // sentence that is actually on this page instead; a marker pinned
-            // to the visible edge still says where the voice is, nothing says
-            // nothing.
-            let wanted = NSRange(location: sentence.location + word.location,
+            // break continues here mid-way, and the paginator records by how
+            // much. The clamp below is the net — a marker pinned to the visible
+            // edge still says where the voice is, where the old code dropped it
+            // altogether on exactly these pages.
+            let local = word.location - page.offset(ofSentence: currentSentenceID)
+            let wanted = NSRange(location: sentence.location + local,
                                  length: word.length)
             let lower = max(sentence.location, min(wanted.location, NSMaxRange(sentence) - 1))
             let upper = min(NSMaxRange(sentence), max(NSMaxRange(wanted), lower + 1))

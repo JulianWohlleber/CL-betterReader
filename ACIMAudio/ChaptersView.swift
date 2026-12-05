@@ -283,7 +283,10 @@ struct ChaptersView: View {
             // something and being read to instead is the wrong answer to a
             // tap. Once the chapter *is* open, the same tap starts it — which
             // is also the only way into a chapter that prints no sections.
-            HStack(alignment: .firstTextBaseline, spacing: Grid.x(1)) {
+            // Centred, not on the baseline: the control beside the title is a
+            // standing object and a baseline hangs it too low against type
+            // this size.
+            HStack(alignment: .center, spacing: Grid.x(1)) {
                 Button {
                     if openness > 0.9 {
                         onPick(chapter.firstSentenceID, false)   // go there, do not read
@@ -307,15 +310,22 @@ struct ChaptersView: View {
                     Spacer(minLength: Grid.x(1))
                     // Carry on where this chapter was left, rather than from
                     // its first word. Going to a chapter and resuming it are
-                    // different wishes and now have different controls.
+                    // different wishes and have different controls — and this
+                    // one is the only thing on the open row that acts, so it
+                    // is named rather than left as a glyph to be guessed at.
                     Button {
                         onPick(progress.resumePoint(from: chapter.firstSentenceID,
                                                     through: chapter.lastSentenceID), true)
                         dismiss()
                     } label: {
-                        ResumeMark(tint: theme.paperC)
+                        ResumeButton(
+                            started: progress.fraction(from: chapter.firstSentenceID,
+                                                       through: chapter.lastSentenceID) > 0.005,
+                            theme: theme
+                        )
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel("Read this chapter")
                 }
             }
             .padding(.top, Grid.x(1) * CGFloat(openness))
@@ -404,25 +414,32 @@ private struct BackMark: View {
     }
 }
 
-/// Resume: a triangle with a bar, so it is not mistaken for the transport's
-/// plain play. This one carries on from where the chapter was left.
-private struct ResumeMark: View {
-    let tint: Color
+/// Read this chapter, from where it was left.
+///
+/// A named control, in paper on the dark panel: the open chapter already
+/// carries orange — its own progress, running behind the type — so an accent
+/// pill would sit on top of the one thing the colour already means. Paper is
+/// the only surface on this screen that nothing else uses, which makes this
+/// the only object on the row that reads as something to press.
+private struct ResumeButton: View {
+    /// A chapter never heard is not resumed; it is read.
+    let started: Bool
+    let theme: RamsTheme
 
     var body: some View {
-        HStack(spacing: 3) {
-            Rectangle().fill(tint).frame(width: 2, height: 14)
-            Path { path in
-                path.move(to: CGPoint(x: 0, y: 0))
-                path.addLine(to: CGPoint(x: 11, y: 7))
-                path.addLine(to: CGPoint(x: 0, y: 14))
-                path.closeSubpath()
-            }
-            .fill(tint)
-            .frame(width: 11, height: 14)
+        HStack(spacing: Grid.x(0.75)) {
+            Image(systemName: started ? "play.fill" : "book")
+                .font(.system(size: 9, weight: .bold))
+            Text(started ? "Resume" : "Read")
+                .font(.ramsMedium(10))
+                .tracking(1.2)
+                .textCase(.uppercase)
         }
-        .padding(.horizontal, Grid.x(1))
-        .padding(.vertical, Grid.x(1))
-        .contentShape(Rectangle())
+        .foregroundStyle(theme.inkC)
+        .padding(.horizontal, Grid.x(1.25))
+        .padding(.vertical, Grid.x(0.75))
+        .background(theme.paperC, in: Capsule())
+        .contentShape(Capsule())
+        .accessibilityHidden(true)
     }
 }

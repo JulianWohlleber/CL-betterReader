@@ -21,7 +21,6 @@ struct PlayerOverlay: View {
     let audioPageIndex: Int?
     let bottomInset: CGFloat
     @Binding var hidden: Bool
-    let onVoices: () -> Void
     let onChapters: () -> Void
     /// What stands on a page: its heading and its opening words. Shown over
     /// the panel while the finger moves, so a scrub is a look through the
@@ -29,152 +28,284 @@ struct PlayerOverlay: View {
     let previewOf: (Int) -> (heading: String, excerpt: String)
     /// On lift: go there.
     let onPage: (Int) -> Void
+    /// Play, which reads the page on screen rather than pulling the eye back.
+    let onPlay: () -> Void
+    /// Back to wherever the voice has got to.
+    let onReturnToVoice: () -> Void
 
     @Environment(\.colorScheme) private var scheme
     private var theme: RamsTheme { RamsTheme.current(scheme) }
 
     /// The page the finger is over mid-drag. Nothing commits until it lifts.
     @State private var preview: Int?
+    /// The settings stand in the same room the preview does, and the gear is
+    /// the switch for it: press it again and the panel closes.
+    @State private var settingsOpen = false
+    @AppStorage("readerFontSize") private var fontSize: Double = 19
 
     private var dragging: Bool { preview != nil }
     private var shownIndex: Int { clamp(preview ?? pageIndex) }
 
     private func clamp(_ index: Int) -> Int { min(max(index, 0), max(0, pageCount - 1)) }
 
-    /// A page is a span, and the panel shows two different things about it.
-    ///
-    /// *Read* is an amount — the whole of the page the voice is on has been
-    /// reached, so the fill runs to the end of its span. *Position* is a
-    /// place, so the tick stands in the middle of the span: on page one of ten
-    /// it is not already a tenth of the way in.
-    private func readShare(of index: Int) -> Double {
-        Double(clamp(index) + 1) / Double(max(1, pageCount))
-    }
+    /// A chapter opens with a sliver of orange rather than with nothing, so
+    /// the bar reads as a bar from its first page and the first page of a
+    /// chapter is a place on it, not an empty end.
+    private let leadIn: CGFloat = Grid.x(1.5)
+    /// Reserved at the far end so the mark for the last page stands inside the
+    /// panel instead of being cut off by its corner.
+    private let tickWidth: CGFloat = 4
 
-    private func tickShare(of index: Int) -> Double {
-        (Double(clamp(index)) + 0.5) / Double(max(1, pageCount))
+    /// Where a page *ends* on the bar.
+    ///
+    /// One function for both marks, and that is what makes the rule hold: the
+    /// fill runs to the end of the page the voice is on, the line stands at the
+    /// end of the page you are looking at. On the same page they are the same
+    /// number, so the line sits hard against the orange with no gap between
+    /// them to be explained — and the line is ink in every case. Orange is how
+    /// far it has been read; where you are is never orange.
+    private func edge(of index: Int, width: CGFloat) -> CGFloat {
+        let span = max(0, width - leadIn - tickWidth)
+        return leadIn + span * CGFloat(clamp(index) + 1) / CGFloat(max(1, pageCount))
     }
 
     /// Tall enough that the controls leave a band of it free above and below.
-    private let panelHeight = Grid.x(9)
+    private let barHeight = Grid.x(9)
+    /// What the panel opens above the bar to show the page under the finger.
+    private let previewHeight = Grid.x(10)
+    /// And what it opens for the settings, which are the same gesture made
+    /// permanent: one panel, two things it can hold.
+    private let settingsHeight = Grid.x(39)
+    /// The panel does not get an overlay laid on top of it: it grows, and
+    /// whatever it is showing stands in the room it made. The bar and the
+    /// marks stay where they were, uncovered, so a scrub can be watched while
+    /// it happens.
+    private var openHeight: CGFloat {
+        if dragging { return previewHeight }
+        return settingsOpen ? settingsHeight : 0
+    }
+    private var panelHeight: CGFloat { barHeight + openHeight }
+
     private var shape: RoundedRectangle {
         RoundedRectangle(cornerRadius: Grid.x(2.75), style: .continuous)
     }
 
     var body: some View {
         GeometryReader { geo in
-            ZStack {
+            ZStack(alignment: .bottom) {
                 panel(width: geo.size.width)
                     .opacity(hidden ? 0 : 1)
                     .scaleEffect(hidden ? 0.96 : 1, anchor: .bottom)
 
-                controls
+                ZStack {
+                    // The band the controls lie on, and the surface that
+                    // answers a finger. It has to be here, under them, rather
+                    // than the gesture being hung on the controls themselves:
+                    // a gesture lying over nothing but the pills is a gesture
+                    // that eats every press of them.
+                    Color.clear
+                        .contentShape(Rectangle())
+                        // A touch is enough where there is nothing else to
+                        // mean: tapping the bar goes to that page. A tap, not
+                        // a drag of no distance — a drag gesture down here
+                        // claims the whole touch and the controls above it
+                        // never hear a press at all.
+                        .onTapGesture { point in go(to: point.x, width: geo.size.width) }
+
+                    controls
+                }
+                .frame(height: barHeight)
+                // Over the controls as well: a finger that sets out to scrub
+                // should not be stopped by whichever pill it happened to start
+                // on. A press that does not travel still belongs to the button
+                // — and this is bound to the bar alone, so a slider in the
+                // room above is free to be moved.
+                .highPriorityGesture(scrub(width: geo.size.width, minimum: 14),
+                                     including: hidden ? .subviews : .all)
             }
-            .frame(width: geo.size.width, height: panelHeight)
-            // Over the controls as well: a finger that sets out to scrub
-            // should not be stopped by whichever pill it happened to start
-            // on. A press that does not travel still belongs to the button.
-            .highPriorityGesture(scrub(width: geo.size.width, minimum: 14),
-                                 including: hidden ? .subviews : .all)
+            .frame(width: geo.size.width, height: panelHeight, alignment: .bottom)
         }
-        .frame(height: panelHeight)
-        .overlay(alignment: .top) {
-            if dragging {
-                previewCard
-                    .alignmentGuide(.top) { $0[.bottom] + Grid.x(1.5) }
-            }
-        }
+        .frame(height: panelHeight, alignment: .bottom)
         .padding(.horizontal, Grid.margin)
         // The strip runs to the physical edge, so the panel has to
         // clear the home indicator itself.
         .padding(.bottom, max(bottomInset, Grid.x(4.25)))
         .animation(.spring(response: 0.42, dampingFraction: 0.82), value: hidden)
+        // The panel opening upward is one movement, so the glass, the preview
+        // and the page text sliding out from under it all run on one spring.
+        .animation(.spring(response: 0.34, dampingFraction: 0.84), value: dragging)
+        .animation(.spring(response: 0.38, dampingFraction: 0.86), value: settingsOpen)
+        // Folding the player away folds the settings with it; coming back to
+        // a panel standing open on something you left behind is a surprise.
+        .onChange(of: hidden) { _, away in if away { settingsOpen = false } }
     }
 
     // MARK: - The panel, which is the bar
 
     private func panel(width: CGFloat) -> some View {
-        let readEdge = width * CGFloat(audioPageIndex.map(readShare(of:)) ?? 0)
-        let tickX = width * CGFloat(tickShare(of: shownIndex))
+        ZStack(alignment: .bottom) {
+            // Fills the panel, so the whole of it answers to a finger.
+            Color.clear
 
-        return ZStack(alignment: .leading) {
-                // Fills the panel, so the whole of it answers to a finger.
-                Color.clear
-
-                if audioPageIndex != nil {
-                    Rectangle()
-                        .fill(LinearGradient(colors: [theme.accentC.opacity(0.82), theme.accentC],
-                                             startPoint: .leading, endPoint: .trailing))
-                        .frame(width: max(0, readEdge))
-                }
-
-                // The reading edge, alive while it speaks.
-                if viewModel.audio.isPlaying, audioPageIndex != nil {
-                    Embers(tint: theme.paperC)
-                        .frame(width: Grid.x(9))
-                        .offset(x: readEdge - Grid.x(9))
+            // The room the panel opened, with whatever it opened for in it.
+            Group {
+                if dragging {
+                    preview(width: width)
                         .allowsHitTesting(false)
-                }
-
-                // Where the eye is: a position, so a line and not an amount.
-                // A chapter of one page has no position to show.
-                if pageCount > 1 {
-                    Rectangle()
-                        .fill(tickX <= readEdge ? theme.paperC : theme.inkC)
-                        .frame(width: dragging ? 4 : 2.5)
-                        .offset(x: tickX - (dragging ? 2 : 1.25))
+                } else if settingsOpen {
+                    PlayerSettings(audio: viewModel.audio,
+                                   fontSize: $fontSize,
+                                   theme: theme)
                 }
             }
-        .frame(width: width, height: panelHeight)
+            .frame(width: width, height: openHeight, alignment: .top)
+            .frame(maxHeight: .infinity, alignment: .top)
+            .clipped()
+            .transition(.opacity)
+
+            bar(width: width)
+        }
+        .frame(width: width, height: panelHeight, alignment: .bottom)
         .clipShape(shape)
         .glassy(stroke: theme.inkC.opacity(scheme == .dark ? 0.2 : 0.1), shape: shape)
+    }
+
+    /// The bottom band: how far it has been read, and where you are.
+    private func bar(width: CGFloat) -> some View {
+        let readEdge = audioPageIndex.map { edge(of: $0, width: width) }
+        let tickX = edge(of: shownIndex, width: width)
+
+        return ZStack(alignment: .leading) {
+            Color.clear
+
+            if let readEdge {
+                Rectangle()
+                    .fill(LinearGradient(colors: [theme.accentC.opacity(0.82), theme.accentC],
+                                         startPoint: .leading, endPoint: .trailing))
+                    .frame(width: max(0, readEdge))
+            }
+
+            // The reading edge, alive while it speaks.
+            if viewModel.audio.isPlaying, let readEdge {
+                Embers(tint: theme.paperC)
+                    .frame(width: Grid.x(9))
+                    .offset(x: readEdge - Grid.x(9))
+                    .allowsHitTesting(false)
+            }
+
+            // Where you are. Always ink, whether the voice put you here or
+            // your thumb did, and always standing at the end of its page — so
+            // on the page being read it closes the orange rather than sitting
+            // in it. A chapter of one page has no position to show.
+            if pageCount > 1 {
+                Rectangle()
+                    .fill(theme.inkC)
+                    .frame(width: dragging ? tickWidth : 2.5)
+                    .offset(x: tickX)
+            }
+        }
+        .frame(width: width, height: barHeight)
+        // A line across the top of the band while the panel stands open, so
+        // the preview reads as being above the bar and not on it.
+        .overlay(alignment: .top) {
+            if dragging {
+                Rectangle()
+                    .fill(theme.inkC.opacity(scheme == .dark ? 0.16 : 0.09))
+                    .frame(height: 0.5)
+            }
+        }
         .animation(.interactiveSpring(response: 0.3, dampingFraction: 0.85), value: shownIndex)
         .animation(.interactiveSpring(response: 0.25, dampingFraction: 0.8), value: dragging)
-        .contentShape(shape)
-        // On the free bands a touch is enough: there is nothing else there
-        // to mean, so tapping the bar goes to that page.
-        .gesture(scrub(width: width, minimum: 0))
+        .allowsHitTesting(false)
     }
 
     // MARK: - The controls lying on it
 
     private var controls: some View {
         HStack(spacing: Grid.x(1)) {
-            chip(onVoices) {
-                Image(systemName: "waveform")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(theme.inkC)
-                    .frame(width: Grid.x(2.5), height: Grid.x(2.5))
-            }
-            .accessibilityLabel("Voice")
-            .opacity(hidden ? 0 : 1)
-            .scaleEffect(hidden ? 0.6 : 1)
-
-            Spacer(minLength: Grid.x(0.5))
-
-            // Always on screen and always in the same place: hiding the player
-            // must not move the page count, or the eye has to find it again
-            // every time the panel comes and goes.
-            place.layoutPriority(1)
-
-            Spacer(minLength: Grid.x(0.5))
-
+            // The thumb reaches the left of a phone held in the left hand and
+            // the right of one held in the right; play is the control that is
+            // pressed most, so it sits where the reading hand already is.
             Button {
                 if viewModel.audio.isPlaying { viewModel.pressedPause() }
-                else { viewModel.pressedPlay() }
+                else { onPlay() }
             } label: {
+                // Paper, with the mark in accent — not an accent disc. Play
+                // now stands at the left of the bar, which is exactly where
+                // the orange fill is, and orange on orange is no control.
                 transportMark
                     .frame(width: Grid.x(4.5), height: Grid.x(4.5))
-                    .background(theme.accentC, in: Circle())
-                    .shadow(color: theme.accentC.opacity(0.35), radius: 8, y: 2)
+                    .background(theme.paperC, in: Circle())
+                    .shadow(color: .black.opacity(0.18), radius: 7, y: 2)
                     .contentShape(Circle())
             }
             .buttonStyle(PressScale())
             .accessibilityLabel(viewModel.audio.isPlaying ? "Pause" : "Play")
             .opacity(hidden ? 0 : 1)
             .scaleEffect(hidden ? 0.6 : 1)
+
+            Spacer(minLength: Grid.x(0.5))
+
+            // The way back to the voice stands on the side the voice is on:
+            // behind you, it is to the left of where you are; ahead of you, to
+            // the right. The control says which way the book will move.
+            if voiceAway == -1 { returnChip(back: true) }
+
+            // Always on screen and always in the same place: hiding the player
+            // must not move the page count, or the eye has to find it again
+            // every time the panel comes and goes.
+            place.layoutPriority(1)
+
+            if voiceAway == 1 { returnChip(back: false) }
+
+            Spacer(minLength: Grid.x(0.5))
+
+            // The settings open in the panel itself, so the gear is a switch
+            // and shows it: pressed in, it is the thing standing open above.
+            chip({ settingsOpen.toggle() }) {
+                Image(systemName: "gearshape")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(settingsOpen ? theme.accentC : theme.inkC)
+                    .rotationEffect(.degrees(settingsOpen ? 60 : 0))
+                    .frame(width: Grid.x(2.5), height: Grid.x(2.5))
+            }
+            .accessibilityLabel("Settings")
+            .opacity(hidden ? 0 : 1)
+            .scaleEffect(hidden ? 0.6 : 1)
         }
         .padding(.horizontal, Grid.x(1.5))
+        .animation(.spring(response: 0.3, dampingFraction: 0.8), value: voiceAway)
+    }
+
+    /// Which side of the page on screen the voice is on, while you are not
+    /// with it: -1 behind, +1 ahead, nil when the voice is on this page or
+    /// when there is nothing to show it on.
+    private var voiceAway: Int? {
+        guard !hidden, viewModel.isBrowsing else { return nil }
+        if let audioPageIndex {
+            if audioPageIndex < pageIndex { return -1 }
+            if audioPageIndex > pageIndex { return 1 }
+            return nil
+        }
+        // Another chapter altogether; then the chapter says the direction.
+        let voice = viewModel.audioChapterID
+        let eye = viewModel.viewChapterID
+        if voice < eye { return -1 }
+        if voice > eye { return 1 }
+        return nil
+    }
+
+    /// Back to where the voice has got to. Orange, because that is what the
+    /// fill behind it means: this control goes to the orange.
+    private func returnChip(back: Bool) -> some View {
+        chip(onReturnToVoice) {
+            Image(systemName: back ? "arrow.uturn.backward" : "arrow.uturn.forward")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(theme.accentC)
+                .frame(width: Grid.x(2.5), height: Grid.x(2.5))
+        }
+        .accessibilityLabel("Back to the voice")
+        .transition(.scale(scale: 0.6).combined(with: .opacity))
     }
 
     /// Where you are: the chapter the voice is in, and the page you are
@@ -228,17 +359,18 @@ struct PlayerOverlay: View {
     private var transportMark: some View {
         Group {
             if viewModel.audio.isPreparing {
-                ProgressView().progressViewStyle(.circular).tint(theme.paperC)
+                ProgressView().progressViewStyle(.circular).tint(theme.accentC)
             } else {
                 Image(systemName: viewModel.audio.isPlaying ? "pause.fill" : "play.fill")
                     .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(theme.paperC)
+                    .foregroundStyle(theme.accentC)
             }
         }
     }
 
-    /// The page under the finger, before you commit to it.
-    private var previewCard: some View {
+    /// The page under the finger, before you commit to it. No surface of its
+    /// own: it stands in the panel, on the panel's glass.
+    private func preview(width: CGFloat) -> some View {
         let page = previewOf(shownIndex)
         return VStack(alignment: .leading, spacing: Grid.x(0.75)) {
             HStack(spacing: Grid.x(1)) {
@@ -263,23 +395,31 @@ struct PlayerOverlay: View {
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Grid.x(1.75))
-        .glassy(stroke: theme.inkC.opacity(scheme == .dark ? 0.22 : 0.12),
-                shape: RoundedRectangle(cornerRadius: Grid.x(2), style: .continuous))
-        .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .bottom)))
-        .animation(.interactiveSpring(response: 0.25, dampingFraction: 0.85), value: dragging)
-        .allowsHitTesting(false)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .padding(.horizontal, Grid.x(2))
+        .padding(.top, Grid.x(1.75))
+        .padding(.bottom, Grid.x(1))
     }
 
     // MARK: - Scrubbing
+
+    /// The page a touch at this x stands for.
+    private func page(at x: CGFloat, width: CGFloat) -> Int {
+        let share = min(max(x / width, 0), 1)
+        return min(pageCount - 1, Int(share * CGFloat(pageCount)))
+    }
+
+    private func go(to x: CGFloat, width: CGFloat) {
+        guard width > 0, pageCount > 1 else { return }
+        let wanted = page(at: x, width: width)
+        if wanted != pageIndex { onPage(wanted) }
+    }
 
     private func scrub(width: CGFloat, minimum: CGFloat) -> some Gesture {
         DragGesture(minimumDistance: minimum)
             .onChanged { value in
                 guard width > 0, pageCount > 1 else { return }
-                let share = min(max(value.location.x / width, 0), 1)
-                let wanted = min(pageCount - 1, Int(share * CGFloat(pageCount)))
+                let wanted = page(at: value.location.x, width: width)
                 guard wanted != preview else { return }
                 preview = wanted
             }

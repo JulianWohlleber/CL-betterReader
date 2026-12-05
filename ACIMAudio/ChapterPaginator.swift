@@ -19,12 +19,27 @@ final class ChapterPaginator {
         let chapterID: Int
         let text: NSAttributedString
         let sentenceIDs: [Int]
+        /// How much of the first sentence ran out on the page before this one.
+        ///
+        /// A sentence longer than the rest of a page continues on the next one,
+        /// so this page starts mid-sentence. Word offsets count from the start
+        /// of the whole sentence; this is what to subtract to land in the text
+        /// that is actually here, and the threshold at which a word belongs to
+        /// this page rather than the one before.
+        let firstSentenceOffset: Int
 
         var firstSentenceID: Int { sentenceIDs.first ?? 0 }
         var lastSentenceID: Int { sentenceIDs.last ?? firstSentenceID }
 
+        /// The offset into `sentenceID` at which this page begins — zero for
+        /// every sentence that starts here, which is all of them but the first.
+        func offset(ofSentence sentenceID: Int) -> Int {
+            sentenceIDs.first == sentenceID ? firstSentenceOffset : 0
+        }
+
         static func == (a: Page, b: Page) -> Bool {
             a.id == b.id && a.chapterID == b.chapterID && a.sentenceIDs == b.sentenceIDs
+                && a.firstSentenceOffset == b.firstSentenceOffset
         }
     }
 
@@ -66,6 +81,22 @@ final class ChapterPaginator {
         return max(0, pages.count - 1)
     }
 
+    /// Which page a *word* sits on.
+    ///
+    /// A long sentence spans a page break, and the page has to turn the moment
+    /// the voice reaches a word that is on the next one — not when the next
+    /// sentence starts, which can be most of a page later. Among the pages this
+    /// sentence runs across, that is the last one whose text begins at or
+    /// before the word.
+    func pageIndex(ofSentence sentenceID: Int, wordOffset: Int, in pages: [Page]) -> Int {
+        var landed: Int?
+        for page in pages where page.sentenceIDs.contains(sentenceID) {
+            guard wordOffset >= page.offset(ofSentence: sentenceID) else { break }
+            landed = page.id
+        }
+        return landed ?? pageIndex(ofSentence: sentenceID, in: pages)
+    }
+
     // MARK: - Building
 
     private func layOut(chapterID: Int,
@@ -100,6 +131,7 @@ final class ChapterPaginator {
 
         var lastParagraphID = -1
         var openingASection = false
+        var sentenceStart: [Int: Int] = [:]
         for id in chapter.firstSentenceID...chapter.lastSentenceID {
             guard let sentence = book.sentence(withID: id) else { continue }
 
@@ -141,6 +173,7 @@ final class ChapterPaginator {
             lastParagraphID = sentence.paragraphID
             openingASection = false
 
+            sentenceStart[sentence.id] = full.length
             full.append(NSAttributedString(string: sentence.text, attributes: [
                 .font: body,
                 .paragraphStyle: style,
@@ -173,10 +206,18 @@ final class ChapterPaginator {
                 if let id = value as? Int, ids.last != id { ids.append(id) }
             }
 
+            // How far into its own sentence this page begins. Only the first
+            // sentence can start before the page does, and only when the page
+            // before ran out in the middle of it.
+            let firstOffset = ids.first
+                .flatMap { sentenceStart[$0] }
+                .map { max(0, characters.location - $0) } ?? 0
+
             pages.append(Page(id: pages.count,
                               chapterID: chapterID,
                               text: slice,
-                              sentenceIDs: ids))
+                              sentenceIDs: ids,
+                              firstSentenceOffset: firstOffset))
             consumed = NSMaxRange(characters)
         }
         return pages

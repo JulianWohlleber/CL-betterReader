@@ -9,7 +9,6 @@ import SwiftUI
 struct ReaderScreen: View {
     @StateObject private var viewModel: ReaderViewModel
     @State private var paginator = ChapterPaginator()
-    @State private var showVoices = false
     @State private var showChapters = false
     /// Which separator the pager is standing on, if any: -1 is the page
     /// before this chapter, +1 the page after it. The book is one continuous
@@ -78,7 +77,6 @@ struct ReaderScreen: View {
                                   : nil,
                               bottomInset: bottomInset,
                               hidden: $playerHidden,
-                              onVoices: { showVoices = true },
                               onChapters: { showChapters = true },
                               previewOf: { index in
                                   guard let page = pages[safe: index] else { return ("", "") }
@@ -97,7 +95,41 @@ struct ReaderScreen: View {
                                   viewModel.browsed(toSentence: page.firstSentenceID,
                                                     holdsAudio: page.sentenceIDs
                                                         .contains(viewModel.audio.currentSentenceID))
+                              },
+                              // Play reads what is on screen. Only when the
+                              // voice is already somewhere on this page does it
+                              // simply carry on, so a pause mid-page resumes
+                              // mid-page instead of starting the page again.
+                              onPlay: {
+                                  let page = pages[safe: requestedPage ?? pageIndex]
+                                  let holds = page?.sentenceIDs
+                                      .contains(viewModel.audio.currentSentenceID) ?? true
+                                  viewModel.pressedPlay(fromSentence: holds ? nil : page?.firstSentenceID)
+                              },
+                              onReturnToVoice: {
+                                  requestedPage = nil
+                                  separator = nil
+                                  viewModel.returnToAudio()
                               })
+
+                // Nothing to see. It is the only thing on this screen that
+                // watches the word marker, so the page can turn the moment the
+                // voice crosses onto the next one without the whole screen
+                // being redrawn several times a second for it.
+                PageTurner(audio: viewModel.audio,
+                           resolve: { sentence, offset in
+                               guard viewModel.followingAudio,
+                                     book.chapterID(ofSentence: sentence) == viewModel.viewChapterID
+                               else { return nil }
+                               return paginator.pageIndex(ofSentence: sentence,
+                                                          wordOffset: offset,
+                                                          in: pages)
+                           },
+                           onTurn: { page in
+                               guard viewModel.followingAudio,
+                                   page != (requestedPage ?? pageIndex) else { return }
+                               requestedPage = page
+                           })
             }
         }
         .ignoresSafeArea(edges: .bottom)
@@ -116,9 +148,6 @@ struct ReaderScreen: View {
         // Following the voice hands the page back to the sentence it is on.
         .onChange(of: viewModel.audio.currentSentenceID) { _, _ in
             if viewModel.followingAudio { requestedPage = nil }
-        }
-        .sheet(isPresented: $showVoices) {
-            SettingsView(audio: viewModel.audio)
         }
         // Full screen, not a sheet: the index is a place you go to, not a panel
         // that slides over the page, and it has its own way back out — through
@@ -158,6 +187,22 @@ struct ReaderScreen: View {
             }
         }()
 
+        // One rule for turning the page, wherever the tap landed. Past either
+        // end of the chapter it lands on the separator, exactly as a swipe
+        // would: the book runs on.
+        let turn: (Bool) -> Void = { forward in
+            let wanted = (requestedPage ?? pageIndex) + (forward ? 1 : -1)
+            guard let page = pages[safe: wanted] else {
+                if forward, nextChapter != nil { separator = 1 }
+                if !forward, previousChapter != nil { separator = -1 }
+                return
+            }
+            requestedPage = wanted
+            viewModel.browsed(toSentence: page.firstSentenceID,
+                              holdsAudio: page.sentenceIDs
+                                  .contains(viewModel.audio.currentSentenceID))
+        }
+
         return CarouselPager(pageCount: max(1, total), page: shown) { index in
             if index < lead {
                 separator = -1
@@ -192,25 +237,24 @@ struct ReaderScreen: View {
                                onQuietTap: {
                                    withAnimation { playerHidden.toggle() }
                                },
-                               onTurn: { forward in
-                                   let wanted = (requestedPage ?? pageIndex) + (forward ? 1 : -1)
-                                   // Past either end of the chapter the tap
-                                   // lands on the separator, exactly as a
-                                   // swipe would: the book runs on.
-                                   guard let page = pages[safe: wanted] else {
-                                       if forward, nextChapter != nil { separator = 1 }
-                                       if !forward, previousChapter != nil { separator = -1 }
-                                       return
-                                   }
-                                   requestedPage = wanted
-                                   viewModel.browsed(toSentence: page.firstSentenceID,
-                                                     holdsAudio: page.sentenceIDs
-                                                         .contains(viewModel.audio.currentSentenceID))
-                               })
+                               onTurn: turn)
                         .frame(width: box.width, height: box.height, alignment: .topLeading)
                         .clipped()
                         .padding(.horizontal, Grid.margin)
                         .padding(.top, Grid.x(2))
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                        // The margin belongs to the page. A thumb at the
+                        // physical edge of the screen never reaches the text
+                        // view, which begins inside that margin — so the
+                        // gutters carry the page turn themselves, the whole
+                        // height of the screen.
+                        .overlay {
+                            HStack(spacing: 0) {
+                                gutter { turn(false) }
+                                Spacer(minLength: 0)
+                                gutter { turn(true) }
+                            }
+                        }
                 } else if let nextChapter {
                     ChapterTurnView(next: nextChapter, theme: theme) {
                         viewModel.openChapter(nextChapter)
@@ -221,6 +265,42 @@ struct ReaderScreen: View {
         }
     }
 
+    /// A strip of the margin that turns the page. Taps only: the pager still
+    /// gets every swipe that starts here.
+    private func gutter(_ action: @escaping () -> Void) -> some View {
+        Color.clear
+            .frame(width: Grid.margin)
+            .contentShape(Rectangle())
+            .onTapGesture(perform: action)
+    }
+}
+
+/// Turns the page when the voice crosses onto the next one.
+///
+/// A sentence can be longer than what is left of a page, and waiting for the
+/// next sentence to start leaves the voice reading words that are not on
+/// screen. The page has to follow the *word*, which moves several times a
+/// second — so this view, which draws nothing, is the only one that watches it
+/// at this level.
+private struct PageTurner: View {
+    @ObservedObject var audio: AudioReader
+    /// Sentence and the offset of the word within it, to a page of the chapter
+    /// on screen — or nil when there is nothing to follow.
+    let resolve: (Int, Int) -> Int?
+    let onTurn: (Int) -> Void
+
+    private var landing: Int? {
+        resolve(audio.currentSentenceID, audio.currentWordRange?.location ?? 0)
+    }
+
+    var body: some View {
+        Color.clear
+            .frame(width: 0, height: 0)
+            .allowsHitTesting(false)
+            .onChange(of: landing) { _, page in
+                if let page { onTurn(page) }
+            }
+    }
 }
 
 /// The page, watching the reader itself.
