@@ -397,13 +397,15 @@ struct ReaderScreen: View {
     }
 }
 
-/// Turns the page when the voice crosses onto the next one.
+/// Turns the page just before the voice crosses onto the next one.
 ///
 /// A sentence can be longer than what is left of a page, and waiting for the
 /// next sentence to start leaves the voice reading words that are not on
 /// screen. The page has to follow the *word*, which moves several times a
 /// second — so this view, which draws nothing, is the only one that watches it
-/// at this level.
+/// at this level. It follows the word after the one being spoken, so the page
+/// turns a word early and there is something to read when the voice gets
+/// there, rather than a page arriving on top of the word.
 private struct PageTurner: View {
     @ObservedObject var audio: AudioReader
     /// Sentence and the offset of the word within it, to a page of the chapter
@@ -412,7 +414,12 @@ private struct PageTurner: View {
     let onTurn: (Int) -> Void
 
     private var landing: Int? {
-        resolve(audio.currentSentenceID, audio.currentWordRange?.location ?? 0)
+        // The edge, not the marker: one word ahead of the voice, so the page is
+        // already there when the voice arrives. With nothing sounding there is
+        // no edge, and the sentence stands for it.
+        let edge = audio.readingEdge
+        return resolve(edge?.sentenceID ?? audio.currentSentenceID,
+                       edge?.wordOffset ?? audio.currentWordRange?.location ?? 0)
     }
 
     var body: some View {

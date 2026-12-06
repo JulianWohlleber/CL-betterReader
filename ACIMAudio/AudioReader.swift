@@ -29,7 +29,17 @@ final class AudioReader: NSObject, ObservableObject {
     @Published private(set) var isPreparing = false
     @Published private(set) var currentSentenceID = 0
     @Published private(set) var currentWordRange: NSRange?
+    /// One word further on than the voice is, which is where the page should
+    /// already be. A reader whose eye arrives with the word has nothing to
+    /// read; the page has to be there before the voice gets to it.
+    @Published private(set) var readingEdge: Edge?
     @Published private(set) var engineError: String?
+
+    /// A place in the book to the word: the sentence, and how far into it.
+    struct Edge: Equatable {
+        let sentenceID: Int
+        let wordOffset: Int
+    }
 
     @Published var rate: Double {
         didSet {
@@ -197,6 +207,7 @@ final class AudioReader: NSObject, ObservableObject {
         isPreparing = false
         speakingTitle = false
         currentWordRange = nil
+        readingEdge = nil
     }
 
     func togglePlayPause() {
@@ -218,6 +229,7 @@ final class AudioReader: NSObject, ObservableObject {
             player.reset()
             currentSentenceID = target
             currentWordRange = nil
+            readingEdge = nil
             nextToEnqueue = target
             isPlaying = false
             isPaused = false
@@ -237,6 +249,7 @@ final class AudioReader: NSObject, ObservableObject {
         nextToEnqueue = id
         currentSentenceID = id
         currentWordRange = nil
+        readingEdge = nil
         speakingTitle = false
         titlesSpoken.removeAll()
         persistPosition()
@@ -360,6 +373,7 @@ final class AudioReader: NSObject, ObservableObject {
             speakingTitle = true
             isPreparing = false
             currentWordRange = nil
+            readingEdge = nil
             pump()
             return
         }
@@ -371,6 +385,7 @@ final class AudioReader: NSObject, ObservableObject {
         engineError = nil
         currentSentenceID = sentenceID
         currentWordRange = nil
+        readingEdge = nil
         persistPosition()
         pump()
     }
@@ -405,9 +420,11 @@ final class AudioReader: NSObject, ObservableObject {
     /// is spoken as a closed line and not as the opening of the sentence that
     /// follows it.
     private static func spoken(_ chapter: Chapter) -> String {
-        let name = chapter.title.isEmpty
+        let printed = chapter.title.isEmpty
             ? "\(chapter.part.displayName) \(chapter.number)"
             : chapter.title
+        let name = Marks.undecorated(printed)
+        guard !name.isEmpty else { return printed }
         return name.hasSuffix(".") ? name : name + "."
     }
 
@@ -477,6 +494,21 @@ final class AudioReader: NSObject, ObservableObject {
                 // Publishing only on a change keeps the page from being
                 // re-laid-out thirty times a second for the same word.
                 if word != self.currentWordRange { self.currentWordRange = word }
+
+                // And where the reading will be one word from now. On the last
+                // word of a sentence that is the next sentence, so a page whose
+                // break falls between two sentences turns while the last word
+                // of it is still sounding.
+                let edge: Edge = {
+                    guard !plan.isEmpty else {
+                        return Edge(sentenceID: self.currentSentenceID, wordOffset: 0)
+                    }
+                    if let ahead = WordTiming.nextWord(at: self.player.elapsed, in: plan) {
+                        return Edge(sentenceID: self.currentSentenceID, wordOffset: ahead)
+                    }
+                    return Edge(sentenceID: self.currentSentenceID + 1, wordOffset: 0)
+                }()
+                if edge != self.readingEdge { self.readingEdge = edge }
             }
     }
 

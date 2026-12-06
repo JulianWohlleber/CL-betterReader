@@ -252,7 +252,8 @@ enum Marks {
         + "\u{2080}\u{2081}\u{2082}\u{2083}\u{2084}\u{2085}\u{2086}\u{2087}\u{2088}\u{2089}"
         + "\u{208A}\u{208B}"
 
-    private static let set = CharacterSet(charactersIn: characters)
+    /// The same thing as a set, for a search over a string.
+    static let characterSet = CharacterSet(charactersIn: characters)
     /// A lowered digit is not a footnote: CO\u{2082} is a thing with a name,
     /// and a voice that drops the two says carbon monoxide. Lowered marks go
     /// back to being digits for the voice; raised ones go.
@@ -262,9 +263,47 @@ enum Marks {
         return table
     }()
 
-    static func isMark(_ scalar: Unicode.Scalar) -> Bool { set.contains(scalar) }
+    static func isMark(_ scalar: Unicode.Scalar) -> Bool { characterSet.contains(scalar) }
     static func isMark(_ character: Character) -> Bool {
         character.unicodeScalars.allSatisfy(isMark)
+    }
+
+    /// Which way a mark is set, and what it is made of underneath.
+    ///
+    /// The marks are stored as Unicode superscripts, and no face has all of
+    /// them: HelveticaNeue draws \u{00B9}\u{00B2}\u{00B3} itself and has no glyph at
+    /// all for \u{2074} to \u{2079}, so iOS reaches for another font to fill
+    /// those in — which is why "18" came out with the 1 and the 8 sitting at
+    /// different heights. The page therefore sets the marks itself, from this.
+    enum Lift { case raised, lowered }
+
+    private static let flattened: [Character: (Character, Lift)] = {
+        var table: [Character: (Character, Lift)] = [:]
+        for (flat, low) in lowered { table[low] = (flat, .lowered) }
+        // Raised second: a mark that is both — there is none today — reads as
+        // raised, which is what a footnote is.
+        for (flat, high) in raised { table[high] = (flat, .raised) }
+        return table
+    }()
+
+    /// A mark taken apart: the plain character it is made of, and which way it
+    /// is set. Nil for anything that is not a mark.
+    static func lift(of character: Character) -> (plain: Character, lift: Lift)? {
+        flattened[character]
+    }
+
+    /// A title with the book's own decoration taken off, for the voice.
+    ///
+    /// An ebook may rule a chapter's name off with marks of its own — "~~
+    /// Chapter 5 ~~" is how *The Dispossessed* writes it. On the page that is
+    /// the book's typography and it stays; read aloud it is noise, and a
+    /// synthesiser handed a tilde either says something or stumbles over it.
+    static func undecorated(_ title: String) -> String {
+        let decoration = CharacterSet(charactersIn: "~*_=#|<>\u{2022}\u{00B7}\u{2039}\u{203A}\u{00AB}\u{00BB}\u{2500}\u{25AA}\u{25A0}\u{25C6}\u{2756}")
+        let kept = String(title.unicodeScalars.map { decoration.contains($0) ? " " : Character($0) })
+        return kept
+            .replacingOccurrences(of: " {2,}", with: " ", options: .regularExpression)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     /// The sentence as the voice gets it: the marks gone and the space they

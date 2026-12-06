@@ -174,11 +174,13 @@ final class ChapterPaginator {
             openingASection = false
 
             sentenceStart[sentence.id] = full.length
-            full.append(NSAttributedString(string: sentence.text, attributes: [
+            let run = NSMutableAttributedString(string: sentence.text, attributes: [
                 .font: body,
                 .paragraphStyle: style,
                 .acimSentence: sentence.id
-            ]))
+            ])
+            Self.setMarks(in: run, size: fontSize)
+            full.append(run)
         }
         guard full.length > 0 else { return [] }
 
@@ -221,5 +223,55 @@ final class ChapterPaginator {
             consumed = NSMaxRange(characters)
         }
         return pages
+    }
+
+    /// Set the footnote and verse marks as type rather than as characters.
+    ///
+    /// They arrive from the importer as Unicode superscripts, and no single
+    /// face carries all of them, so a two-digit mark came out of two different
+    /// fonts with the digits at two different heights. Here each one goes back
+    /// to the plain character it is made of and is set small and lifted off the
+    /// baseline instead, all in the one face: one mark reads as one mark.
+    ///
+    /// Character for character, so nothing moves. Every offset the word marker
+    /// and the page breaks are measured in counts UTF-16 units of
+    /// `sentence.text`, and a superscript digit and a plain one are one unit
+    /// each.
+    private static func setMarks(in run: NSMutableAttributedString, size: CGFloat) {
+        let string = run.string as NSString
+        guard string.rangeOfCharacter(from: Marks.characterSet).location != NSNotFound else { return }
+
+        var runs: [(NSRange, Marks.Lift, String)] = []
+        var start = -1
+        var lift = Marks.Lift.raised
+        var flat = ""
+
+        func close(_ end: Int) {
+            guard start >= 0 else { return }
+            runs.append((NSRange(location: start, length: end - start), lift, flat))
+            start = -1
+            flat = ""
+        }
+
+        for index in 0..<string.length {
+            guard let scalar = Unicode.Scalar(string.character(at: index)),
+                  let mark = Marks.lift(of: Character(scalar)) else { close(index); continue }
+            if start >= 0, mark.lift != lift { close(index) }
+            if start < 0 { start = index; lift = mark.lift }
+            flat.append(mark.plain)
+        }
+        close(string.length)
+
+        // The lift keeps the mark inside the line it belongs to: a raised digit
+        // at 0.62 of the size, lifted 0.28, has its top at the cap height of
+        // the text beside it, so no line grows taller for carrying one.
+        let small = RamsFont.regular((size * 0.62).rounded())
+        for (range, lift, plain) in runs {
+            run.replaceCharacters(in: range, with: plain)
+            run.addAttributes([
+                .font: small,
+                .baselineOffset: lift == .raised ? (size * 0.28).rounded() : -(size * 0.08).rounded()
+            ], range: range)
+        }
     }
 }

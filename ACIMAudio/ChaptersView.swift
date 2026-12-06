@@ -405,14 +405,11 @@ struct ChaptersView: View {
                                                     through: chapter.lastSentenceID), true)
                         onClose()
                     } label: {
-                        ResumeButton(
-                            started: progress.fraction(from: chapter.firstSentenceID,
-                                                       through: chapter.lastSentenceID) > 0.005,
-                            theme: theme
-                        )
+                        ResumeButton(standing: standing(of: chapter), theme: theme)
                     }
                     .buttonStyle(PressScale())
-                    .accessibilityLabel("Read this chapter")
+                    .accessibilityLabel(standing(of: chapter) == .heard
+                                        ? "Read this chapter again" : "Read this chapter")
                 }
                 .padding(.top, Grid.x(1.5))
             }
@@ -420,6 +417,15 @@ struct ChaptersView: View {
         .padding(.top, Grid.x(2))
         .padding(.horizontal, Grid.margin)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// What this chapter has had of the reader.
+    private func standing(of chapter: Chapter) -> ResumeButton.Standing {
+        if progress.isComplete(from: chapter.firstSentenceID,
+                               through: chapter.lastSentenceID) { return .heard }
+        let heard = progress.fraction(from: chapter.firstSentenceID,
+                                      through: chapter.lastSentenceID)
+        return heard > 0.005 ? .started : .untouched
     }
 
     private func title(_ chapter: Chapter) -> String {
@@ -478,15 +484,36 @@ private struct BackMark: View {
 /// the only surface on this screen that nothing else uses, which makes this
 /// the only object on the row that reads as something to press.
 private struct ResumeButton: View {
-    /// A chapter never heard is not resumed; it is read.
-    let started: Bool
+    /// What the chapter has had of the reader, which is what the control is
+    /// for. A chapter never heard is not resumed but read; a chapter heard to
+    /// its last sentence has no "where I left off" left in it, so resuming it
+    /// would silently start it over — it says so instead.
+    enum Standing: Equatable { case untouched, started, heard }
+
+    let standing: Standing
     let theme: RamsTheme
+
+    private var mark: String {
+        switch standing {
+        case .untouched: return "book"
+        case .started:   return "play.fill"
+        case .heard:     return "arrow.counterclockwise"
+        }
+    }
+
+    private var name: String {
+        switch standing {
+        case .untouched: return "Read"
+        case .started:   return "Resume"
+        case .heard:     return "Play again"
+        }
+    }
 
     var body: some View {
         HStack(spacing: Grid.x(1)) {
-            Image(systemName: started ? "play.fill" : "book")
+            Image(systemName: mark)
                 .font(.system(size: 12, weight: .bold))
-            Text(started ? "Resume" : "Read")
+            Text(name)
                 .font(.ramsMedium(12))
                 .tracking(1.4)
                 .textCase(.uppercase)

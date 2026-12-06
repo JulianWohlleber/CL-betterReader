@@ -469,26 +469,159 @@ enum Epub {
     ///
     /// An OCR of a printed book is often one file per printed page and a
     /// contents naming none of them: cut at the files and every chapter opens
-    /// in the middle of a sentence, which is what it did. So the files are run
-    /// together instead and a chapter is closed only once it is long enough
-    /// *and* the text has come to a stop — never in the middle of one.
+    /// in the middle of a sentence, which is what it did. What the printer set
+    /// is still in there, though — character recognition reads the heading at
+    /// the top of a page as part of the page's text — so the book is cut where
+    /// it says it is cut, and only failing that by size.
     private static func runOn(_ documents: [(name: String, blocks: [Block])]) -> [Draft] {
-        /// Long enough to be a chapter, short enough to be a place.
-        let enough = 20_000
-        let stem = runningHead(of: documents)
+        if let stem = runningHead(of: documents) {
+            return parted(documents, by: stem)
+        }
+        return sized(documents)
+    }
+
+    /// Cut where the printed book says a new part of it begins.
+    ///
+    /// A scan carries the heading the printer set — "Lamsa OT - Genesis",
+    /// "Lamsa Translation - Matthew Chapter 7" — in the middle of the running
+    /// text, wherever on the page it stood. Each one opens a division, and the
+    /// text before it on that page still belongs to the division before: a
+    /// book of the Bible does not wait for a new page to start.
+    ///
+    /// Divisions whose names differ only in a trailing number are numbered
+    /// parts of one thing and are put back together, so a Bible comes out as
+    /// its sixty-six books and not as its eleven hundred chapters.
+    private static func parted(_ documents: [(name: String, blocks: [Block])],
+                               by stem: String) -> [Draft] {
         var drafts: [Draft] = []
-        var length = 0
-        var opening = true          // the next file begins a chapter
+
+        func open(_ title: String) {
+            drafts.append(Draft(title: title, paragraphs: []))
+        }
+        func write(_ text: Substring, joining: Bool, fallback: String) {
+            let line = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !line.isEmpty else { return }
+            if drafts.isEmpty { open(fallback) }
+            add(line, to: &drafts[drafts.count - 1].paragraphs, joining: joining)
+        }
 
         for document in documents {
-            // A page that carries the running head is the start of a part of
-            // the book, wherever the last one had got to.
-            let head = stem.flatMap { head(startingWith: $0, of: document.blocks) }
-            if head != nil { opening = true }
+            // The first paragraph of a file carries on the last paragraph of
+            // the file before it: a printed page breaks mid-sentence, and the
+            // two halves are one sentence.
+            var joining = true
+            for block in document.blocks {
+                var rest = block.text[...]
+                while let head = heading(in: rest, stem: stem) {
+                    write(rest[..<head.start], joining: joining, fallback: document.name)
+                    open(head.title)
+                    rest = rest[head.end...]
+                    joining = false
+                }
+                write(rest, joining: joining, fallback: document.name)
+                joining = false
+            }
+        }
+        return renamed(gathered(settled(drafts)))
+    }
+
+    /// Numbered parts of one thing, back together.
+    ///
+    /// "Matthew Chapter 1" through "Matthew Chapter 28" are one book of the
+    /// Bible printed in chapters, not twenty-eight books. Two divisions in a
+    /// row whose names are the same once a trailing number is taken off are
+    /// the same division, and the number goes with it.
+    private static func gathered(_ drafts: [Draft]) -> [Draft] {
+        func stemOf(_ title: String) -> String {
+            var words = title.split(separator: " ").map(String.init)
+            // "… Chapter 7" — the number and the word that introduces it.
+            while let last = words.last {
+                if last.allSatisfy({ $0.isNumber || $0 == "." || $0 == ":" }) {
+                    words.removeLast()
+                    continue
+                }
+                if words.count > 1,
+                   ["chapter", "kapitel", "part", "teil", "book", "psalm", "no", "no."]
+                    .contains(last.lowercased()) {
+                    words.removeLast()
+                    continue
+                }
+                break
+            }
+            return words.joined(separator: " ")
+        }
+
+        var out: [Draft] = []
+        var stems: [String] = []
+        for draft in drafts {
+            let stem = stemOf(draft.title)
+            if !stem.isEmpty, stems.last == stem {
+                out[out.count - 1].paragraphs.append(contentsOf: draft.paragraphs)
+                continue
+            }
+            out.append(Draft(title: stem.isEmpty ? draft.title : stem,
+                             paragraphs: draft.paragraphs))
+            stems.append(stem)
+        }
+        return out
+    }
+
+    /// The series label off the front of every name.
+    ///
+    /// Every chapter of the scan is called "Lamsa OT - Genesis", "Lamsa OT -
+    /// Exodus": the first words are the edition, printed on every page, and
+    /// the chapter's name is what follows them. A leading word that opens many
+    /// of the names is not part of any of them.
+    private static func renamed(_ drafts: [Draft]) -> [Draft] {
+        guard drafts.count >= 6 else { return drafts }
+        var words = drafts.map { $0.title.split(separator: " ").map(String.init) }
+
+        // Strip one leading word at a time for as long as a fair share of the
+        // names begin with the same one — a fifth of them is a label, not a
+        // coincidence — and never the last word of a name, so every chapter
+        // keeps something of its own. A scan prints two labels as often as
+        // one: "Lamsa OT -" over the Old Testament and "Lamsa Translation -"
+        // over the New, so neither of them is a majority of the book.
+        let carriers = ["the", "a", "an", "der", "die", "das", "ein", "eine"]
+        while true {
+            var counts: [String: Int] = [:]
+            for name in words where name.count > 1 { counts[name[0], default: 0] += 1 }
+            guard let (word, count) = counts
+                    .filter({ !carriers.contains($0.key.lowercased()) })
+                    .max(by: { $0.value < $1.value }),
+                  count >= max(3, words.count / 5) else { break }
+            for index in words.indices where words[index].count > 1 && words[index][0] == word {
+                words[index].removeFirst()
+            }
+        }
+
+        return zip(drafts, words).map { draft, name in
+            let kept = name.joined(separator: " ")
+                .trimmingCharacters(in: CharacterSet(charactersIn: " -–—|,:"))
+            // "1Samuel" is a name the scanner ran together.
+            let spaced = kept.replacingOccurrences(of: "^([0-9])([A-Z])", with: "$1 $2",
+                                                   options: .regularExpression)
+            return Draft(title: spaced.isEmpty ? draft.title : spaced,
+                         paragraphs: draft.paragraphs)
+        }
+    }
+
+    /// A scan with no heading anywhere in it, cut by size.
+    ///
+    /// The last resort, and the only place a chapter break is this reader's
+    /// own idea rather than the book's: the files are run together and a
+    /// chapter closed once it is long enough *and* the text has come to a
+    /// stop — never in the middle of a sentence.
+    private static func sized(_ documents: [(name: String, blocks: [Block])]) -> [Draft] {
+        /// Long enough to be a chapter, short enough to be a place.
+        let enough = 20_000
+        var drafts: [Draft] = []
+        var length = 0
+        var opening = true
+
+        for document in documents {
             if opening {
-                // Failing a head, a run is named after the page it opens on,
-                // which in a scan is the only name there is.
-                drafts.append(Draft(title: head ?? document.name, paragraphs: []))
+                drafts.append(Draft(title: document.name, paragraphs: []))
                 opening = false
                 length = 0
             }
@@ -498,7 +631,6 @@ enum Epub {
                 length += block.text.count
                 first = false
             }
-            // Close it only where the text itself stops.
             let stopped = drafts[drafts.count - 1].paragraphs.last?.last
                 .map { ".!?\u{201D}\"\u{2019}".contains($0) } ?? false
             if length >= enough, stopped { opening = true }
@@ -506,62 +638,106 @@ enum Epub {
         return settled(drafts)
     }
 
-    /// The running head a scanner left at the top of a page.
+    /// The running head a scanner left in the page.
     ///
     /// A printed book carries its own name, or the name of the part you are
     /// in, across the top of every page, and character recognition reads that
-    /// line as the first words of the page's text. In a file with no contents
-    /// and no headings it is the only structure there is: where it changes, a
-    /// new part of the book begins.
+    /// line as text like any other. In a file with no contents and no headings
+    /// it is the only structure there is: where it changes, a new part of the
+    /// book begins.
     ///
-    /// It is found by asking which word opens more pages than any other. A
-    /// scan whose commonest opening word is a name, on a tenth of its pages,
-    /// has a running head; one whose commonest opening word is "the" is just
-    /// a book broken across pages, and is left alone.
+    /// It is found by asking which capitalised word appears on many pages and
+    /// never twice on one. A heading is printed once per page; a name in the
+    /// story is not, and "the" is on every page several times over.
     private static func runningHead(of documents: [(name: String, blocks: [Block])]) -> String? {
         guard documents.count >= 40 else { return nil }
         let carriers = ["the", "and", "a", "an", "in", "of", "it", "he", "she", "they",
                         "but", "for", "so", "then", "when", "this", "that", "there",
                         "der", "die", "das", "und", "ein", "eine", "er", "sie", "es",
                         "page", "chapter", "kapitel", "seite"]
-        var counts: [String: Int] = [:]
+        var pages: [String: Int] = [:]          // files the word appears in
+        var times: [String: Int] = [:]          // times in all
         for document in documents {
-            guard let first = document.blocks.first?.text.split(separator: " ").first else { continue }
-            let word = String(first)
-            guard let letter = word.first, letter.isUppercase,
-                  !carriers.contains(word.lowercased()) else { continue }
-            counts[word, default: 0] += 1
+            var here: Set<String> = []
+            for block in document.blocks {
+                for word in block.text.split(separator: " ") {
+                    let word = String(word)
+                    guard let letter = word.first, letter.isUppercase,
+                          word.count >= 3, word.contains(where: { $0.isLowercase }),
+                          !carriers.contains(word.lowercased()) else { continue }
+                    times[word, default: 0] += 1
+                    here.insert(word)
+                }
+            }
+            for word in here { pages[word, default: 0] += 1 }
         }
-        guard let (word, count) = counts.max(by: { $0.value < $1.value }) else { return nil }
+
         let floor = max(6, documents.count / 100)
-        guard count >= floor, count <= documents.count * 2 / 5 else { return nil }
-        return word
+        let ceiling = documents.count * 2 / 5
+        var best: (word: String, pages: Int)?
+        for (word, count) in pages {
+            guard count >= floor, count <= ceiling else { continue }
+            // Once per page it appears on, give or take: that is a heading.
+            // Twice and more is a word the book is using.
+            guard times[word, default: 0] <= count * 11 / 10 else { continue }
+            if count > (best?.pages ?? 0) { best = (word, count) }
+        }
+        return best?.word
     }
 
-    /// The head this page carries, if it carries one: the words of it, up to
-    /// where the book's own text starts again.
-    private static func head(startingWith stem: String, of blocks: [Block]) -> String? {
-        guard let line = blocks.first?.text, line.hasPrefix(stem + " ") else { return nil }
-        var words: [String] = []
-        for word in line.split(separator: " ") {
-            guard let letter = word.first else { break }
-            // The text the head stands over begins at a quotation mark, at a
-            // verse number, or at the small-caps opening word a Bible sets.
-            if letter == "\"" || letter == "\u{201C}" { break }
-            if letter.isNumber {
-                // A head may end in a number — "Matthew Chapter 7" — but a
-                // number standing on its own is the first verse.
-                if words.count >= 2, words.last?.first?.isUppercase == true,
-                   word.count <= 3 { words.append(String(word)) }
-                break
+    /// The heading standing in this stretch of text, if one does: where it
+    /// starts, where the book's own text picks up again, and what it says.
+    private static func heading(in text: Substring,
+                                stem: String) -> (start: Substring.Index,
+                                                  end: Substring.Index,
+                                                  title: String)? {
+        var from = text.startIndex
+        while let found = text.range(of: stem, range: from..<text.endIndex) {
+            from = found.upperBound
+            // A word of its own, not the inside of a longer one.
+            let before = found.lowerBound == text.startIndex
+                ? " " : text[text.index(before: found.lowerBound)]
+            let after = found.upperBound == text.endIndex
+                ? " " : text[found.upperBound]
+            guard before == " " || before == "\n", after == " " else { continue }
+
+            var words: [String] = []
+            var cursor = found.lowerBound
+            var end = found.lowerBound
+            while cursor < text.endIndex, words.count < 8 {
+                while cursor < text.endIndex, text[cursor] == " " { cursor = text.index(after: cursor) }
+                guard cursor < text.endIndex else { break }
+                var stop = cursor
+                while stop < text.endIndex, text[stop] != " " { stop = text.index(after: stop) }
+                let word = String(text[cursor..<stop])
+                guard let letter = word.first else { break }
+                // The text the head stands over begins at a quotation mark, at
+                // a verse number, or at the small-caps opening word a Bible
+                // sets.
+                if letter == "\"" || letter == "\u{201C}" { break }
+                // A number standing on its own ends the head: it is the
+                // first verse. "1Samuel" is a name the scanner ran together,
+                // and a name is part of the head.
+                if letter.isNumber, word.allSatisfy({ !$0.isLetter }) {
+                    // A head may end in a number — "Matthew Chapter 7".
+                    if words.count >= 2, words.last?.first?.isUppercase == true,
+                       word.count <= 3 {
+                        words.append(word)
+                        end = stop
+                    }
+                    break
+                }
+                if word.count >= 3, word.allSatisfy({ !$0.isLowercase }) { break }
+                words.append(word)
+                end = stop
+                cursor = stop
             }
-            if word.count >= 3, word.allSatisfy({ !$0.isLowercase }) { break }
-            words.append(String(word))
-            if words.count >= 8 { break }
+            let title = words.joined(separator: " ")
+                .trimmingCharacters(in: CharacterSet(charactersIn: " -|,"))
+            guard title.count > stem.count else { continue }
+            return (found.lowerBound, end, title)
         }
-        let head = words.joined(separator: " ")
-            .trimmingCharacters(in: CharacterSet(charactersIn: " -|,"))
-        return head.count > stem.count ? head : nil
+        return nil
     }
 
     // MARK: - Verse numbers an OCR left lying in the text
