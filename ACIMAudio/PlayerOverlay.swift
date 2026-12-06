@@ -69,8 +69,7 @@ struct PlayerOverlay: View {
     /// fill runs to the end of the page the voice is on, the line stands at the
     /// end of the page you are looking at. On the same page they are the same
     /// number, so the line sits hard against the orange with no gap between
-    /// them to be explained — and the line is ink in every case. Orange is how
-    /// far it has been read; where you are is never orange.
+    /// them to be explained.
     private func edge(of index: Int, width: CGFloat) -> CGFloat {
         let span = max(0, width - leadIn - tickWidth)
         return leadIn + span * CGFloat(clamp(index) + 1) / CGFloat(max(1, pageCount))
@@ -250,14 +249,23 @@ struct PlayerOverlay: View {
                     .allowsHitTesting(false)
             }
 
-            // Where you are. Always ink, whether the voice put you here or
-            // your thumb did, and always standing at the end of its page — so
-            // on the page being read it closes the orange rather than sitting
-            // in it. A chapter of one page has no position to show.
+            // Where you are, whether the voice put you here or your thumb
+            // did, and always standing at the end of its page — so on the page
+            // being read it closes the orange rather than sitting in it. A
+            // chapter of one page has no position to show.
+            //
+            // Lit rather than ink: a black rule cuts the band in two, which is
+            // not what a position is. It is the one bright thing on the bar
+            // instead, with a little of its own light spilling either side so
+            // it reads against the orange it stands in and against the pale
+            // strip it has not reached yet.
             if pageCount > 1 {
+                let tick = dragging ? tickWidth : 2.5
                 Rectangle()
-                    .fill(theme.inkC)
-                    .frame(width: dragging ? tickWidth : 2.5)
+                    .fill(theme.accentEdgeC)
+                    .frame(width: tick)
+                    .shadow(color: theme.accentEdgeC.opacity(0.9), radius: 2.5)
+                    .shadow(color: theme.accentEdgeC.opacity(0.5), radius: 5)
                     .offset(x: tickX)
             }
         }
