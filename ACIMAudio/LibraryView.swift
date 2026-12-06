@@ -51,7 +51,8 @@ struct LibraryView: View {
         }
         .background(theme.paperC.ignoresSafeArea())
         .fileImporter(isPresented: $importing,
-                      allowedContentTypes: [UTType(filenameExtension: "epub") ?? .data],
+                      allowedContentTypes: [UTType(filenameExtension: "epub") ?? .data,
+                                            UTType("org.idpf.epub-container") ?? .data],
                       allowsMultipleSelection: false) { result in
             if case .success(let urls) = result, let url = urls.first { bring(in: url) }
         }
@@ -125,7 +126,13 @@ struct LibraryView: View {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         do {
-            let imported = try Epub.read(try Data(contentsOf: url))
+            // A book bought in Apple's reader sits on disk as a folder rather
+            // than an archive, and is otherwise the same book.
+            var folder: ObjCBool = false
+            FileManager.default.fileExists(atPath: url.path, isDirectory: &folder)
+            let imported = folder.boolValue
+                ? try Epub.read(folder: url)
+                : try Epub.read(try Data(contentsOf: url))
             let id = "import-\(UUID().uuidString.prefix(8).lowercased())"
             let file = "\(id).json"
             try imported.corpus.write(to: Shelf.supportDirectory.appendingPathComponent(file),

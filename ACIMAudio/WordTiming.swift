@@ -110,6 +110,9 @@ struct WordTiming {
 
     private static func isWordCharacter(_ unit: unichar) -> Bool {
         guard let scalar = Unicode.Scalar(unit) else { return false }
+        // A raised footnote number is alphanumeric and is not a word: the
+        // voice never says it, so the marker must never stop on it.
+        if Marks.isMark(scalar) { return false }
         return CharacterSet.alphanumerics.contains(scalar)
             || scalar == "'" || scalar == "\u{2019}" || scalar == "-"
     }

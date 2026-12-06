@@ -306,9 +306,11 @@ struct ChaptersView: View {
     /// and colour are read straight off `openness`.
     private func content(_ chapter: Chapter, index: Int, openness: Double) -> some View {
         let tiles = book.sections(ofChapter: chapter.id).filter { !$0.roman.isEmpty }
-        let eyebrow = chapter.number == 0
-            ? chapter.part.displayName
-            : "\(chapter.part.displayName) · Chapter \(chapter.number)"
+        let eyebrow = chapter.part == .unknown
+            ? "Chapter \(chapter.number)"
+            : chapter.number == 0
+                ? chapter.part.displayName
+                : "\(chapter.part.displayName) · Chapter \(chapter.number)"
 
         return VStack(alignment: .leading, spacing: 0) {
             Text(eyebrow)
@@ -421,7 +423,12 @@ struct ChaptersView: View {
     }
 
     private func title(_ chapter: Chapter) -> String {
-        chapter.title.isEmpty ? "\(chapter.part.displayName) \(chapter.number)" : chapter.title
+        if !chapter.title.isEmpty { return chapter.title }
+        // An imported book has no parts, so "Book 7" named nothing. A chapter
+        // the book itself never named is a chapter, and is numbered.
+        return chapter.part == .unknown
+            ? "Chapter \(chapter.number)"
+            : "\(chapter.part.displayName) \(chapter.number)"
     }
 }
 

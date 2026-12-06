@@ -319,12 +319,15 @@ final class AudioReader: NSObject, ObservableObject {
         let clipKey = key(for: sentenceID)
         guard clips[clipKey] == nil, inFlight[clipKey] == nil else { return }
 
+        // The page's string plans the word marker; the voice is handed the
+        // same sentence with its marks taken out.
         let text = sentence.text
+        let said = sentence.spoken
         let chosen = clipKey.voice
         let speed = Float(rate)
         let engine = synthesizer
 
-        let work = Task { try await engine.speak(text, voice: chosen, speed: speed) }
+        let work = Task { try await engine.speak(said, voice: chosen, speed: speed) }
         inFlight[clipKey] = work
 
         Task { [weak self] in
