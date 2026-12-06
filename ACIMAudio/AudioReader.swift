@@ -29,7 +29,17 @@ final class AudioReader: NSObject, ObservableObject {
     @Published private(set) var isPreparing = false
     @Published private(set) var currentSentenceID = 0
     @Published private(set) var currentWordRange: NSRange?
+    /// One word further on than the voice is, which is where the page should
+    /// already be. A reader whose eye arrives with the word has nothing to
+    /// read; the page has to be there before the voice gets to it.
+    @Published private(set) var readingEdge: Edge?
     @Published private(set) var engineError: String?
+
+    /// A place in the book to the word: the sentence, and how far into it.
+    struct Edge: Equatable {
+        let sentenceID: Int
+        let wordOffset: Int
+    }
 
     @Published var rate: Double {
         didSet {
@@ -54,7 +64,8 @@ final class AudioReader: NSObject, ObservableObject {
     private enum Keys {
         static let rate = "acim.audioRate"
         static let voice = "acim.audioVoice"
-        static let position = "acim.lastPosition"
+        /// Per book, so each keeps its own place.
+        static func position(_ bookID: String) -> String { "position.\(bookID)" }
     }
 
     /// How many sentences are kept synthesised beyond the ones already handed
@@ -64,6 +75,20 @@ final class AudioReader: NSObject, ObservableObject {
     /// How many clips sit in the player at once. Two is all it takes to bridge
     /// a sentence boundary.
     private static let queueDepth = 2
+
+    /// A chapter's title is spoken before its first sentence, so a chapter
+    /// opens the way it looks: the orange page names it, and the voice says
+    /// it. It is not a sentence of the book — it carries no id, no marker and
+    /// no progress bit — so it is kept and played apart from them.
+    private struct TitleKey: Hashable {
+        let chapterID: Int
+        let voice: Voice
+        let speed: Int
+    }
+
+    /// The id a title clip rides under. Negative, like the voice audition, so
+    /// nothing downstream takes it for a reading position.
+    private static let titleClipID = -2
 
     /// Voice and speed belong in the key: a clip made at the old setting must
     /// not be replayed after you change it.
@@ -84,6 +109,13 @@ final class AudioReader: NSObject, ObservableObject {
 
     private var clips: [ClipKey: KokoroSynthesizer.Clip] = [:]
     private var inFlight: [ClipKey: Task<KokoroSynthesizer.Clip, Error>] = [:]
+    private var titleClips: [TitleKey: KokoroSynthesizer.Clip] = [:]
+    private var titleWork: [TitleKey: Task<KokoroSynthesizer.Clip, Error>] = [:]
+    /// Chapters whose title has already been handed to the player in this run.
+    private var titlesSpoken: Set<Int> = []
+    /// True while the title clip is sounding, so the marker does not run over
+    /// the sentence that has not started yet.
+    private var speakingTitle = false
     private var timings: [Int: [WordTiming]] = [:]
     /// The next sentence to hand to the player.
     private var nextToEnqueue = 0
@@ -95,7 +127,6 @@ final class AudioReader: NSObject, ObservableObject {
         voice = Voice(rawValue: UserDefaults.standard.string(forKey: Keys.voice) ?? "") ?? .softWoman
         super.init()
 
-        currentSentenceID = UserDefaults.standard.integer(forKey: Keys.position)
         prepareAudioSession()
 
         player.onClipStarted = { [weak self] id in self?.clipStarted(id) }
@@ -106,9 +137,29 @@ final class AudioReader: NSObject, ObservableObject {
         player.onDrained = { [weak self] in self?.drained() }
     }
 
-    func attach(book: ACIMBook) {
+    /// Which book is open: the id keys the saved place, the language decides
+    /// which voice may speak it.
+    private(set) var bookID = ""
+    private(set) var language = "en-us"
+
+    func attach(book: ACIMBook, ref: BookRef) {
+        stop()
         self.book = book
+        self.bookID = ref.id
+        self.language = ref.language
+        clips.removeAll()
+        timings.removeAll()
+        titleClips.removeAll()
+        titlesSpoken.removeAll()
+        // A book is only read in its own language. The stored voice belongs to
+        // whatever was open before, and an English voice reading Faust is not
+        // an accent, it is nonsense.
+        if voice.language != ref.language {
+            voice = Voice.fallback(for: ref.language)
+        }
+        progress.use(bookID: ref.id)
         progress.attach(sentenceCount: book.sentenceCount)
+        currentSentenceID = UserDefaults.standard.integer(forKey: Keys.position(ref.id))
         currentSentenceID = min(max(0, currentSentenceID), max(0, book.sentenceCount - 1))
         nextToEnqueue = currentSentenceID
         if let missing = Self.missingVoiceFiles, !missing.isEmpty {
@@ -154,7 +205,9 @@ final class AudioReader: NSObject, ObservableObject {
         isPlaying = false
         isPaused = false
         isPreparing = false
+        speakingTitle = false
         currentWordRange = nil
+        readingEdge = nil
     }
 
     func togglePlayPause() {
@@ -176,6 +229,7 @@ final class AudioReader: NSObject, ObservableObject {
             player.reset()
             currentSentenceID = target
             currentWordRange = nil
+            readingEdge = nil
             nextToEnqueue = target
             isPlaying = false
             isPaused = false
@@ -195,6 +249,9 @@ final class AudioReader: NSObject, ObservableObject {
         nextToEnqueue = id
         currentSentenceID = id
         currentWordRange = nil
+        readingEdge = nil
+        speakingTitle = false
+        titlesSpoken.removeAll()
         persistPosition()
         isPaused = false
         isPlaying = true
@@ -217,6 +274,25 @@ final class AudioReader: NSObject, ObservableObject {
         guard let book, isPlaying || isPreparing else { return }
 
         while player.queuedCount < Self.queueDepth, nextToEnqueue < book.sentenceCount {
+            // A chapter announces itself before its first sentence.
+            if let chapter = book.chapters.first(where: { $0.firstSentenceID == nextToEnqueue }),
+               !titlesSpoken.contains(chapter.id) {
+                guard let title = titleClips[titleKey(chapter.id)] else {
+                    synthesizeTitle(chapter)    // pump() runs again when it lands
+                    break
+                }
+                titlesSpoken.insert(chapter.id)
+                do {
+                    try player.enqueue(samples: title.samples,
+                                       sampleRate: title.sampleRate,
+                                       sentenceID: Self.titleClipID)
+                } catch {
+                    engineError = error.localizedDescription
+                    break
+                }
+                continue
+            }
+
             guard let clip = clips[key(for: nextToEnqueue)] else {
                 synthesize(nextToEnqueue)       // not ready yet; pump() runs again when it is
                 break
@@ -256,12 +332,15 @@ final class AudioReader: NSObject, ObservableObject {
         let clipKey = key(for: sentenceID)
         guard clips[clipKey] == nil, inFlight[clipKey] == nil else { return }
 
+        // The page's string plans the word marker; the voice is handed the
+        // same sentence with its marks taken out.
         let text = sentence.text
+        let said = sentence.spoken
         let chosen = clipKey.voice
         let speed = Float(rate)
         let engine = synthesizer
 
-        let work = Task { try await engine.speak(text, voice: chosen, speed: speed) }
+        let work = Task { try await engine.speak(said, voice: chosen, speed: speed) }
         inFlight[clipKey] = work
 
         Task { [weak self] in
@@ -290,13 +369,23 @@ final class AudioReader: NSObject, ObservableObject {
     }
 
     private func clipStarted(_ sentenceID: Int) {
+        if sentenceID == Self.titleClipID {
+            speakingTitle = true
+            isPreparing = false
+            currentWordRange = nil
+            readingEdge = nil
+            pump()
+            return
+        }
         // The voice audition rides the same player under id -1; it must not
         // be mistaken for a reading position.
         guard sentenceID >= 0 else { return }
+        speakingTitle = false
         isPreparing = false
         engineError = nil
         currentSentenceID = sentenceID
         currentWordRange = nil
+        readingEdge = nil
         persistPosition()
         pump()
     }
@@ -319,6 +408,54 @@ final class AudioReader: NSObject, ObservableObject {
     private func cancelAllPending() {
         for (_, task) in inFlight { task.cancel() }
         inFlight.removeAll()
+        for (_, task) in titleWork { task.cancel() }
+        titleWork.removeAll()
+    }
+
+    private func titleKey(_ chapterID: Int) -> TitleKey {
+        TitleKey(chapterID: chapterID, voice: voice, speed: Int((rate * 100).rounded()))
+    }
+
+    /// What the voice says when a chapter opens. The full stop is there so it
+    /// is spoken as a closed line and not as the opening of the sentence that
+    /// follows it.
+    private static func spoken(_ chapter: Chapter) -> String {
+        let printed = chapter.title.isEmpty
+            ? "\(chapter.part.displayName) \(chapter.number)"
+            : chapter.title
+        let name = Marks.undecorated(printed)
+        guard !name.isEmpty else { return printed }
+        return name.hasSuffix(".") ? name : name + "."
+    }
+
+    private func synthesizeTitle(_ chapter: Chapter) {
+        let tKey = titleKey(chapter.id)
+        guard titleClips[tKey] == nil, titleWork[tKey] == nil else { return }
+
+        let text = Self.spoken(chapter)
+        let chosen = tKey.voice
+        let speed = Float(rate)
+        let engine = synthesizer
+
+        let work = Task { try await engine.speak(text, voice: chosen, speed: speed) }
+        titleWork[tKey] = work
+
+        Task { [weak self] in
+            let outcome = await work.result
+            guard let self else { return }
+            if self.titleWork[tKey] == work { self.titleWork[tKey] = nil }
+            switch outcome {
+            case .success(let clip):
+                self.titleClips[tKey] = clip
+                self.pump()
+            case .failure(let error):
+                // Never let a title hold the book up: skip it and read on.
+                if !(error is CancellationError) {
+                    self.titlesSpoken.insert(chapter.id)
+                    self.pump()
+                }
+            }
+        }
     }
 
     private func cancelPending(outsideReachOf sentenceID: Int) {
@@ -347,18 +484,39 @@ final class AudioReader: NSObject, ObservableObject {
             .autoconnect()
             .sink { [weak self] _ in
                 guard let self, self.isPlaying else { return }
+                // The chapter's name is being spoken; no sentence is running.
+                if self.speakingTitle {
+                    if self.currentWordRange != nil { self.currentWordRange = nil }
+                    return
+                }
                 let plan = self.timings[self.currentSentenceID] ?? []
                 let word = WordTiming.markerSpan(at: self.player.elapsed, in: plan)
                 // Publishing only on a change keeps the page from being
                 // re-laid-out thirty times a second for the same word.
                 if word != self.currentWordRange { self.currentWordRange = word }
+
+                // And where the reading will be one word from now. On the last
+                // word of a sentence that is the next sentence, so a page whose
+                // break falls between two sentences turns while the last word
+                // of it is still sounding.
+                let edge: Edge = {
+                    guard !plan.isEmpty else {
+                        return Edge(sentenceID: self.currentSentenceID, wordOffset: 0)
+                    }
+                    if let ahead = WordTiming.nextWord(at: self.player.elapsed, in: plan) {
+                        return Edge(sentenceID: self.currentSentenceID, wordOffset: ahead)
+                    }
+                    return Edge(sentenceID: self.currentSentenceID + 1, wordOffset: 0)
+                }()
+                if edge != self.readingEdge { self.readingEdge = edge }
             }
     }
 
     // MARK: - Housekeeping
 
     private func persistPosition() {
-        UserDefaults.standard.set(currentSentenceID, forKey: Keys.position)
+        guard !bookID.isEmpty else { return }
+        UserDefaults.standard.set(currentSentenceID, forKey: Keys.position(bookID))
     }
 
     private func prepareAudioSession() {

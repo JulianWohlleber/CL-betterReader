@@ -11,30 +11,40 @@
 		06C42C4841CB99CC27660BA9 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D508792A888B8D7B243527D6 /* RootView.swift */; };
 		0BDD89B2C533290B991F15C2 /* ChaptersView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F6315A9B2ABEF2D27B56B32 /* ChaptersView.swift */; };
 		11325FBC48594D96E3078EAE /* WordTiming.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F37CBC0283D765AA37D7051 /* WordTiming.swift */; };
+		1415D30507B448D6B3B41160 /* Epub.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB2158B06A0EC1821CBCCE41 /* Epub.swift */; };
 		14F2EB6F545F81451ADB2A38 /* KokoroSynthesizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB40F76E0A8E65C78EEB42E5 /* KokoroSynthesizer.swift */; };
 		1D552A35C3B2C0CC0CA83954 /* lexicon-acim.txt in Resources */ = {isa = PBXBuildFile; fileRef = 5A42BF2386427FE70A085C46 /* lexicon-acim.txt */; };
 		1F0A97D08C5826C39A8E63FE /* ReadingProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E8F973389186D6DEDF1493B /* ReadingProgress.swift */; };
+		294DDDC9DCAE9BF20AB6C044 /* espeak-ng-data in Resources */ = {isa = PBXBuildFile; fileRef = 5E4BB5407B0255BCD80A8F4D /* espeak-ng-data */; };
+		2A4EB53536E935C0581E2E4F /* PlayerOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = B470ABDF3768D4CE264FED91 /* PlayerOverlay.swift */; };
+		2C15EA5677E44FD9E4804EF8 /* de_DE-thorsten-high.tokens.txt in Resources */ = {isa = PBXBuildFile; fileRef = 983F2EC5F2E7467B882B6C7F /* de_DE-thorsten-high.tokens.txt */; };
 		2E683359AA453881FADC93ED /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4965257BC4F45CB0F00B83B /* SettingsView.swift */; };
 		3360658EF4FB29DFB3D393DD /* ACIMParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = F957A551A22A08540BC7E5B0 /* ACIMParser.swift */; };
 		563AEC8E078CB8CD9C57232D /* ReaderViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE93A649CE8776C08F39BEEE /* ReaderViewModel.swift */; };
 		595FA605D495004E51837BE1 /* model.int8.onnx in Resources */ = {isa = PBXBuildFile; fileRef = 1500AB67A285C322852CD2FA /* model.int8.onnx */; };
 		5A18A7C0AD8435B70A0BA132 /* PageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60492EF01F181F496C7CE6A6 /* PageView.swift */; };
-		5A570B115D825121006F043F /* BookLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = D93E59CA32F35326161FC995 /* BookLibrary.swift */; };
 		5B35A8F09AAA4CA7FB02278C /* acim.json in Resources */ = {isa = PBXBuildFile; fileRef = B345A6E4EE9CCB0E2122A9AA /* acim.json */; };
 		5DEFD15016CAC94CA60F1A2E /* CorpusBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4BBA0ED47412DF6F5502A33 /* CorpusBuilder.swift */; };
+		638C11B29E333E43DE5B4077 /* de_DE-dii-high.tokens.txt in Resources */ = {isa = PBXBuildFile; fileRef = 9E246FB9756DA223E80FCA30 /* de_DE-dii-high.tokens.txt */; };
+		729CA8A2BFFE3BF0B5A250E8 /* BookStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E4246CF6C078FCB319A10A0 /* BookStore.swift */; };
 		7C7ABF9898377BD37DAE9D37 /* CarouselPager.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE17F077143AB8701F53BF60 /* CarouselPager.swift */; };
 		7FBFDDCE53E7BF8FD979B868 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4C90BC82E2B4B8663A2CB58F /* Assets.xcassets */; };
 		8E2900079CBCC1594E3CD41F /* ReaderScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 140180607999570F8371E0A3 /* ReaderScreen.swift */; };
 		91777851402F495819CCAA65 /* SpeechPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A578DA423FCECB68E7E00AE6 /* SpeechPlayer.swift */; };
 		977F210091825A5E6168F610 /* ClipCleanup.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF76CAFBFACEAB79FB40CAA9 /* ClipCleanup.swift */; };
 		97C803DEAFD3197AB64EEAA0 /* Voice.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0C59C283B1AA04B3377B4DE /* Voice.swift */; };
+		9AEA1EF4397467806518E180 /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC4D189CAF50F4BDEDF2FFD1 /* LibraryView.swift */; };
 		9BCB4FF8119F3E86E46E8EBA /* lexicon-us-en.txt in Resources */ = {isa = PBXBuildFile; fileRef = 27A09D268E23ABE1FA9EE09E /* lexicon-us-en.txt */; };
 		A18C956DE9665D0363B23C1F /* Design.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FF53C42EFB3C5BAD05FA913 /* Design.swift */; };
+		A6E993F37DE77FE57BA1B0E3 /* faust.json in Resources */ = {isa = PBXBuildFile; fileRef = DB86E8CA9EB4745DFEED7D4F /* faust.json */; };
 		A7399ED420AD2749CCD57C60 /* ChapterPaginator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F1758B900D7C844BCE86859 /* ChapterPaginator.swift */; };
 		AD12353FC0B134A7B04D2A46 /* ACIMAudioApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32D40D93ED00131AD56F0E75 /* ACIMAudioApp.swift */; };
 		D4289FC14B5859752BAD6BE1 /* sherpa-onnx in Frameworks */ = {isa = PBXBuildFile; productRef = B54E34C40354492A424C4A3D /* sherpa-onnx */; };
+		D587371E9B60C94BEC1D0DE1 /* de_DE-thorsten-high.onnx in Resources */ = {isa = PBXBuildFile; fileRef = 7C92F7727ED8FF4F32A42902 /* de_DE-thorsten-high.onnx */; };
+		D68CAB9E492BA31FC79BD13A /* de_DE-dii-high.onnx in Resources */ = {isa = PBXBuildFile; fileRef = BAD8D5FB57DB782F2B208DA6 /* de_DE-dii-high.onnx */; };
 		DAA88FFC3093ECD37E03AA52 /* voices.bin in Resources */ = {isa = PBXBuildFile; fileRef = E2BA4B9DF0DD9F693CB59E0F /* voices.bin */; };
 		DD2519919344A70D6D4D4FDC /* AudioReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F98CE55EA5AD5BB3E824ACE /* AudioReader.swift */; };
+		E7AE7ECE59DFC831E4060545 /* Shelf.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A3F476B41A74951F31FE1F7 /* Shelf.swift */; };
 		F86929EEB3AFBECB760B2E61 /* tokens.txt in Resources */ = {isa = PBXBuildFile; fileRef = 0203609C967877D27FDD1767 /* tokens.txt */; };
 /* End PBXBuildFile section */
 
@@ -48,21 +58,31 @@
 		32D40D93ED00131AD56F0E75 /* ACIMAudioApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ACIMAudioApp.swift; sourceTree = "<group>"; };
 		3959E6027D75CCB4C85C26EF /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		4C90BC82E2B4B8663A2CB58F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		5A3F476B41A74951F31FE1F7 /* Shelf.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shelf.swift; sourceTree = "<group>"; };
 		5A42BF2386427FE70A085C46 /* lexicon-acim.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "lexicon-acim.txt"; sourceTree = "<group>"; };
+		5E4246CF6C078FCB319A10A0 /* BookStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookStore.swift; sourceTree = "<group>"; };
+		5E4BB5407B0255BCD80A8F4D /* espeak-ng-data */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "espeak-ng-data"; path = "ACIMAudio/Resources/espeak-ng-data"; sourceTree = SOURCE_ROOT; };
 		60492EF01F181F496C7CE6A6 /* PageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageView.swift; sourceTree = "<group>"; };
 		6F98CE55EA5AD5BB3E824ACE /* AudioReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioReader.swift; sourceTree = "<group>"; };
+		7C92F7727ED8FF4F32A42902 /* de_DE-thorsten-high.onnx */ = {isa = PBXFileReference; path = "de_DE-thorsten-high.onnx"; sourceTree = "<group>"; };
 		7F1758B900D7C844BCE86859 /* ChapterPaginator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChapterPaginator.swift; sourceTree = "<group>"; };
 		7F37CBC0283D765AA37D7051 /* WordTiming.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordTiming.swift; sourceTree = "<group>"; };
 		8C238EE8A377D2C335D8CC63 /* ACIMAudio.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = ACIMAudio.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		8E383D13BD4AA21434BE07A7 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		8FF53C42EFB3C5BAD05FA913 /* Design.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Design.swift; sourceTree = "<group>"; };
+		983F2EC5F2E7467B882B6C7F /* de_DE-thorsten-high.tokens.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "de_DE-thorsten-high.tokens.txt"; sourceTree = "<group>"; };
+		9E246FB9756DA223E80FCA30 /* de_DE-dii-high.tokens.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "de_DE-dii-high.tokens.txt"; sourceTree = "<group>"; };
 		A578DA423FCECB68E7E00AE6 /* SpeechPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechPlayer.swift; sourceTree = "<group>"; };
 		B345A6E4EE9CCB0E2122A9AA /* acim.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = acim.json; sourceTree = "<group>"; };
+		B470ABDF3768D4CE264FED91 /* PlayerOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerOverlay.swift; sourceTree = "<group>"; };
 		B4965257BC4F45CB0F00B83B /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		BAD8D5FB57DB782F2B208DA6 /* de_DE-dii-high.onnx */ = {isa = PBXFileReference; path = "de_DE-dii-high.onnx"; sourceTree = "<group>"; };
 		BE93A649CE8776C08F39BEEE /* ReaderViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderViewModel.swift; sourceTree = "<group>"; };
 		CB40F76E0A8E65C78EEB42E5 /* KokoroSynthesizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KokoroSynthesizer.swift; sourceTree = "<group>"; };
+		CC4D189CAF50F4BDEDF2FFD1 /* LibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryView.swift; sourceTree = "<group>"; };
 		D508792A888B8D7B243527D6 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
-		D93E59CA32F35326161FC995 /* BookLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookLibrary.swift; sourceTree = "<group>"; };
+		DB2158B06A0EC1821CBCCE41 /* Epub.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Epub.swift; sourceTree = "<group>"; };
+		DB86E8CA9EB4745DFEED7D4F /* faust.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = faust.json; sourceTree = "<group>"; };
 		DE17F077143AB8701F53BF60 /* CarouselPager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarouselPager.swift; sourceTree = "<group>"; };
 		E2BA4B9DF0DD9F693CB59E0F /* voices.bin */ = {isa = PBXFileReference; lastKnownFileType = archive.macbinary; path = voices.bin; sourceTree = "<group>"; };
 		F0C59C283B1AA04B3377B4DE /* Voice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Voice.swift; sourceTree = "<group>"; };
@@ -86,6 +106,10 @@
 		0373483D9FCCC3A643C850F2 /* Voices */ = {
 			isa = PBXGroup;
 			children = (
+				BAD8D5FB57DB782F2B208DA6 /* de_DE-dii-high.onnx */,
+				9E246FB9756DA223E80FCA30 /* de_DE-dii-high.tokens.txt */,
+				7C92F7727ED8FF4F32A42902 /* de_DE-thorsten-high.onnx */,
+				983F2EC5F2E7467B882B6C7F /* de_DE-thorsten-high.tokens.txt */,
 				5A42BF2386427FE70A085C46 /* lexicon-acim.txt */,
 				27A09D268E23ABE1FA9EE09E /* lexicon-us-en.txt */,
 				1500AB67A285C322852CD2FA /* model.int8.onnx */,
@@ -108,6 +132,8 @@
 			children = (
 				0373483D9FCCC3A643C850F2 /* Voices */,
 				B345A6E4EE9CCB0E2122A9AA /* acim.json */,
+				5E4BB5407B0255BCD80A8F4D /* espeak-ng-data */,
+				DB86E8CA9EB4745DFEED7D4F /* faust.json */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
@@ -128,22 +154,26 @@
 				F957A551A22A08540BC7E5B0 /* ACIMParser.swift */,
 				4C90BC82E2B4B8663A2CB58F /* Assets.xcassets */,
 				6F98CE55EA5AD5BB3E824ACE /* AudioReader.swift */,
-				D93E59CA32F35326161FC995 /* BookLibrary.swift */,
+				5E4246CF6C078FCB319A10A0 /* BookStore.swift */,
 				DE17F077143AB8701F53BF60 /* CarouselPager.swift */,
 				7F1758B900D7C844BCE86859 /* ChapterPaginator.swift */,
 				2F6315A9B2ABEF2D27B56B32 /* ChaptersView.swift */,
 				FF76CAFBFACEAB79FB40CAA9 /* ClipCleanup.swift */,
 				F4BBA0ED47412DF6F5502A33 /* CorpusBuilder.swift */,
 				8FF53C42EFB3C5BAD05FA913 /* Design.swift */,
+				DB2158B06A0EC1821CBCCE41 /* Epub.swift */,
 				8E383D13BD4AA21434BE07A7 /* Info.plist */,
 				CB40F76E0A8E65C78EEB42E5 /* KokoroSynthesizer.swift */,
+				CC4D189CAF50F4BDEDF2FFD1 /* LibraryView.swift */,
 				3959E6027D75CCB4C85C26EF /* Models.swift */,
 				60492EF01F181F496C7CE6A6 /* PageView.swift */,
+				B470ABDF3768D4CE264FED91 /* PlayerOverlay.swift */,
 				140180607999570F8371E0A3 /* ReaderScreen.swift */,
 				BE93A649CE8776C08F39BEEE /* ReaderViewModel.swift */,
 				1E8F973389186D6DEDF1493B /* ReadingProgress.swift */,
 				D508792A888B8D7B243527D6 /* RootView.swift */,
 				B4965257BC4F45CB0F00B83B /* SettingsView.swift */,
+				5A3F476B41A74951F31FE1F7 /* Shelf.swift */,
 				A578DA423FCECB68E7E00AE6 /* SpeechPlayer.swift */,
 				F0C59C283B1AA04B3377B4DE /* Voice.swift */,
 				7F37CBC0283D765AA37D7051 /* WordTiming.swift */,
@@ -218,6 +248,12 @@
 			files = (
 				7FBFDDCE53E7BF8FD979B868 /* Assets.xcassets in Resources */,
 				5B35A8F09AAA4CA7FB02278C /* acim.json in Resources */,
+				D68CAB9E492BA31FC79BD13A /* de_DE-dii-high.onnx in Resources */,
+				638C11B29E333E43DE5B4077 /* de_DE-dii-high.tokens.txt in Resources */,
+				D587371E9B60C94BEC1D0DE1 /* de_DE-thorsten-high.onnx in Resources */,
+				2C15EA5677E44FD9E4804EF8 /* de_DE-thorsten-high.tokens.txt in Resources */,
+				294DDDC9DCAE9BF20AB6C044 /* espeak-ng-data in Resources */,
+				A6E993F37DE77FE57BA1B0E3 /* faust.json in Resources */,
 				1D552A35C3B2C0CC0CA83954 /* lexicon-acim.txt in Resources */,
 				9BCB4FF8119F3E86E46E8EBA /* lexicon-us-en.txt in Resources */,
 				595FA605D495004E51837BE1 /* model.int8.onnx in Resources */,
@@ -236,21 +272,25 @@
 				AD12353FC0B134A7B04D2A46 /* ACIMAudioApp.swift in Sources */,
 				3360658EF4FB29DFB3D393DD /* ACIMParser.swift in Sources */,
 				DD2519919344A70D6D4D4FDC /* AudioReader.swift in Sources */,
-				5A570B115D825121006F043F /* BookLibrary.swift in Sources */,
+				729CA8A2BFFE3BF0B5A250E8 /* BookStore.swift in Sources */,
 				7C7ABF9898377BD37DAE9D37 /* CarouselPager.swift in Sources */,
 				A7399ED420AD2749CCD57C60 /* ChapterPaginator.swift in Sources */,
 				0BDD89B2C533290B991F15C2 /* ChaptersView.swift in Sources */,
 				977F210091825A5E6168F610 /* ClipCleanup.swift in Sources */,
 				5DEFD15016CAC94CA60F1A2E /* CorpusBuilder.swift in Sources */,
 				A18C956DE9665D0363B23C1F /* Design.swift in Sources */,
+				1415D30507B448D6B3B41160 /* Epub.swift in Sources */,
 				14F2EB6F545F81451ADB2A38 /* KokoroSynthesizer.swift in Sources */,
+				9AEA1EF4397467806518E180 /* LibraryView.swift in Sources */,
 				0486C8EC97B533ACD3411BC7 /* Models.swift in Sources */,
 				5A18A7C0AD8435B70A0BA132 /* PageView.swift in Sources */,
+				2A4EB53536E935C0581E2E4F /* PlayerOverlay.swift in Sources */,
 				8E2900079CBCC1594E3CD41F /* ReaderScreen.swift in Sources */,
 				563AEC8E078CB8CD9C57232D /* ReaderViewModel.swift in Sources */,
 				1F0A97D08C5826C39A8E63FE /* ReadingProgress.swift in Sources */,
 				06C42C4841CB99CC27660BA9 /* RootView.swift in Sources */,
 				2E683359AA453881FADC93ED /* SettingsView.swift in Sources */,
+				E7AE7ECE59DFC831E4060545 /* Shelf.swift in Sources */,
 				91777851402F495819CCAA65 /* SpeechPlayer.swift in Sources */,
 				97C803DEAFD3197AB64EEAA0 /* Voice.swift in Sources */,
 				11325FBC48594D96E3078EAE /* WordTiming.swift in Sources */,
@@ -454,7 +494,7 @@
 			repositoryURL = "https://github.com/k2-fsa/sherpa-onnx";
 			requirement = {
 				kind = exactVersion;
-				version = 2.0.2;
+				version = 1.13.8;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */

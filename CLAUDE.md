@@ -38,6 +38,21 @@ reason.
 so a container is signed after its contents. `build-install.sh` already does
 this — do not narrow it back to a glob.
 
+## Changing the sherpa version invalidates both build folders
+
+After pinning the package to a different version, delete the derived data —
+`.build/dd-sim` **and** `.build/dd-device`. The C headers change with it, and a
+precompiled module from the old version fails the build with
+
+    error: file '…/c-api.h' has been modified since the module file … was built
+
+which says nothing about versions and reads like a corrupted checkout. The two
+folders are separate, so fixing one does not fix the other: this cost a device
+build days after the simulator had been working fine. Worse, `build-install.sh`
+shows only the last forty lines of its log on failure and that message is not
+among them — look in `.build/dd-device.log` before believing a build failed for
+no reason.
+
 ## Installing on the phone
 
 - The iPhone is paired **over Wi-Fi**, not cable. It drops to `unavailable`
@@ -171,6 +186,15 @@ only, so `WordTiming` shares the clip's exact duration out across the words by
 syllable. Roughly 100–200 ms accurate. The *sentence* boundary is exact. An
 exact word position is possible — the model exposes per-token durations — but
 needs the tokenisation done directly rather than through sherpa.
+
+## Faust keeps its 1808 spelling
+
+Decided after listening to both: `sey`, `freylich`, `Bey`, `Studirzimmer`,
+`Thor` stay. The text is the 1808 Cotta printing and reads as one.
+
+If that is ever revisited, modernise in `Tools/build_faust.py` as a list of
+substitutions, never in the corpus file. Then what was changed stays legible
+and the printed spelling can be had back by deleting a line.
 
 ## Reading view
 

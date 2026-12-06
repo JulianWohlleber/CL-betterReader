@@ -6,8 +6,9 @@ DerivedData/
 .cache/
 .build/
 
-# Voices are fetched by Tools/fetch-voices.sh
+# Voices and the espeak tables are fetched by Tools/fetch-voices.sh
 ACIMAudio/Resources/Voices/
+ACIMAudio/Resources/espeak-ng-data/
 
 # Python bytecode from Tools/
 __pycache__/

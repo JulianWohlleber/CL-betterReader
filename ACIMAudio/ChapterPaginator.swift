@@ -19,12 +19,27 @@ final class ChapterPaginator {
         let chapterID: Int
         let text: NSAttributedString
         let sentenceIDs: [Int]
+        /// How much of the first sentence ran out on the page before this one.
+        ///
+        /// A sentence longer than the rest of a page continues on the next one,
+        /// so this page starts mid-sentence. Word offsets count from the start
+        /// of the whole sentence; this is what to subtract to land in the text
+        /// that is actually here, and the threshold at which a word belongs to
+        /// this page rather than the one before.
+        let firstSentenceOffset: Int
 
         var firstSentenceID: Int { sentenceIDs.first ?? 0 }
         var lastSentenceID: Int { sentenceIDs.last ?? firstSentenceID }
 
+        /// The offset into `sentenceID` at which this page begins — zero for
+        /// every sentence that starts here, which is all of them but the first.
+        func offset(ofSentence sentenceID: Int) -> Int {
+            sentenceIDs.first == sentenceID ? firstSentenceOffset : 0
+        }
+
         static func == (a: Page, b: Page) -> Bool {
             a.id == b.id && a.chapterID == b.chapterID && a.sentenceIDs == b.sentenceIDs
+                && a.firstSentenceOffset == b.firstSentenceOffset
         }
     }
 
@@ -66,6 +81,22 @@ final class ChapterPaginator {
         return max(0, pages.count - 1)
     }
 
+    /// Which page a *word* sits on.
+    ///
+    /// A long sentence spans a page break, and the page has to turn the moment
+    /// the voice reaches a word that is on the next one — not when the next
+    /// sentence starts, which can be most of a page later. Among the pages this
+    /// sentence runs across, that is the last one whose text begins at or
+    /// before the word.
+    func pageIndex(ofSentence sentenceID: Int, wordOffset: Int, in pages: [Page]) -> Int {
+        var landed: Int?
+        for page in pages where page.sentenceIDs.contains(sentenceID) {
+            guard wordOffset >= page.offset(ofSentence: sentenceID) else { break }
+            landed = page.id
+        }
+        return landed ?? pageIndex(ofSentence: sentenceID, in: pages)
+    }
+
     // MARK: - Building
 
     private func layOut(chapterID: Int,
@@ -100,6 +131,7 @@ final class ChapterPaginator {
 
         var lastParagraphID = -1
         var openingASection = false
+        var sentenceStart: [Int: Int] = [:]
         for id in chapter.firstSentenceID...chapter.lastSentenceID {
             guard let sentence = book.sentence(withID: id) else { continue }
 
@@ -141,11 +173,14 @@ final class ChapterPaginator {
             lastParagraphID = sentence.paragraphID
             openingASection = false
 
-            full.append(NSAttributedString(string: sentence.text, attributes: [
+            sentenceStart[sentence.id] = full.length
+            let run = NSMutableAttributedString(string: sentence.text, attributes: [
                 .font: body,
                 .paragraphStyle: style,
                 .acimSentence: sentence.id
-            ]))
+            ])
+            Self.setMarks(in: run, size: fontSize)
+            full.append(run)
         }
         guard full.length > 0 else { return [] }
 
@@ -173,12 +208,70 @@ final class ChapterPaginator {
                 if let id = value as? Int, ids.last != id { ids.append(id) }
             }
 
+            // How far into its own sentence this page begins. Only the first
+            // sentence can start before the page does, and only when the page
+            // before ran out in the middle of it.
+            let firstOffset = ids.first
+                .flatMap { sentenceStart[$0] }
+                .map { max(0, characters.location - $0) } ?? 0
+
             pages.append(Page(id: pages.count,
                               chapterID: chapterID,
                               text: slice,
-                              sentenceIDs: ids))
+                              sentenceIDs: ids,
+                              firstSentenceOffset: firstOffset))
             consumed = NSMaxRange(characters)
         }
         return pages
+    }
+
+    /// Set the footnote and verse marks as type rather than as characters.
+    ///
+    /// They arrive from the importer as Unicode superscripts, and no single
+    /// face carries all of them, so a two-digit mark came out of two different
+    /// fonts with the digits at two different heights. Here each one goes back
+    /// to the plain character it is made of and is set small and lifted off the
+    /// baseline instead, all in the one face: one mark reads as one mark.
+    ///
+    /// Character for character, so nothing moves. Every offset the word marker
+    /// and the page breaks are measured in counts UTF-16 units of
+    /// `sentence.text`, and a superscript digit and a plain one are one unit
+    /// each.
+    private static func setMarks(in run: NSMutableAttributedString, size: CGFloat) {
+        let string = run.string as NSString
+        guard string.rangeOfCharacter(from: Marks.characterSet).location != NSNotFound else { return }
+
+        var runs: [(NSRange, Marks.Lift, String)] = []
+        var start = -1
+        var lift = Marks.Lift.raised
+        var flat = ""
+
+        func close(_ end: Int) {
+            guard start >= 0 else { return }
+            runs.append((NSRange(location: start, length: end - start), lift, flat))
+            start = -1
+            flat = ""
+        }
+
+        for index in 0..<string.length {
+            guard let scalar = Unicode.Scalar(string.character(at: index)),
+                  let mark = Marks.lift(of: Character(scalar)) else { close(index); continue }
+            if start >= 0, mark.lift != lift { close(index) }
+            if start < 0 { start = index; lift = mark.lift }
+            flat.append(mark.plain)
+        }
+        close(string.length)
+
+        // The lift keeps the mark inside the line it belongs to: a raised digit
+        // at 0.62 of the size, lifted 0.28, has its top at the cap height of
+        // the text beside it, so no line grows taller for carrying one.
+        let small = RamsFont.regular((size * 0.62).rounded())
+        for (range, lift, plain) in runs {
+            run.replaceCharacters(in: range, with: plain)
+            run.addAttributes([
+                .font: small,
+                .baselineOffset: lift == .raised ? (size * 0.28).rounded() : -(size * 0.08).rounded()
+            ], range: range)
+        }
     }
 }
