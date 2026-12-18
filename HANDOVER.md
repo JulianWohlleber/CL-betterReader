@@ -71,6 +71,14 @@ Branch from `vibe/library`. Whether `main` should be fast-forwarded to it is a
 decision for the owner, not something to do quietly — it is the default branch
 on GitHub and anything pointed at it will move.
 
+**There is an open pull request, and it points at the wrong place.**
+[#5](https://github.com/JulianWohlleber/CL-betterReader/pull/5), 33 commits,
+merges `vibe/library` into **`vibe/acim-progress`** — a branch this file lists
+as superseded. It is mergeable, which is the hazard: merging it as it stands
+moves work into a dead branch and leaves `main` exactly as stale as it is now.
+Either retarget it to `main` or close it, but that is the owner's call and it
+has deliberately not been touched here.
+
 ## 4. What is not in the repository
 
 Two large things are fetched rather than committed, and a clone does not build
