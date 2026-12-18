@@ -1,10 +1,15 @@
-# Working on betterEpub
+# Working on betterReader
 
 A reader that speaks a book aloud on the device and marks where the voice is.
 *A Course in Miracles* is the first book, not the subject: the audio path, the
 reading view and the traps below are about reading any book this way. There are
 two implementations — iOS in `ACIMAudio/`, Android in `android/` — which share
 the corpus and the design tokens but no code.
+
+**This file is the traps. [`HANDOVER.md`](HANDOVER.md) is the state** — what
+works today, which branch to start from, what is fetched rather than committed,
+and what the next piece of work is. Read that one first if you are new here;
+read this one before touching the audio path or the reading view.
 
 Traps that cost real time here, and the invariants that keep the app honest.
 Each one is written as what you will see, what is actually wrong, and the rule
