@@ -13,3 +13,15 @@ ACIMAudio/Resources/espeak-ng-data/
 # Python bytecode from Tools/
 __pycache__/
 *.pyc
+
+# Android
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+android/.kotlin/
+# Fetched by android/tools/fetch-libs.sh
+android/app/libs/*.aar
+# Fetched by android/tools/fetch-voice.sh
+android/app/src/main/assets/Supertonic/

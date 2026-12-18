@@ -1,9 +1,30 @@
-# ACIM Reader (iOS)
+# betterEpub
 
-An iPhone app that reads **A Course in Miracles** aloud, page by page, and marks
-the position being read: the sentence coming next leans in, the sentence being
-read is full ink, and an orange marker rides the two or three words being
-spoken.
+A reader that reads a book aloud on the device and marks where the voice is in
+the text: the sentence coming next leans in, the sentence being read is full
+ink, and an orange marker rides the two or three words being spoken.
+
+Everything happens on the phone — the voice included. No network, no account,
+no streaming.
+
+**A Course in Miracles is the first book, not the point.** It is here because
+it is long, public domain and unusually hard to read aloud well, which makes it
+a good test of everything that follows. The parts that are about *that* book —
+the corpus builder, the licence note — are marked as such; the rest is about
+reading any book this way.
+
+There are two implementations, which share the corpus, the voice assets and the
+design tokens but no code:
+
+| | |
+|---|---|
+| **iOS** | SwiftUI + AVAudioEngine, Kokoro-82M. This folder. |
+| **Android** | Compose + AudioTrack, Supertonic. [`android/`](android/) |
+
+They do not share a voice. On the Android phone this targets, Kokoro
+synthesises at 3.8x real time and cannot stream, so that build ships a faster
+model and says so in its own interface — [`android/BENCHMARK.md`](android/BENCHMARK.md)
+has the measurements.
 
 ## Interaction model
 
@@ -23,10 +44,10 @@ Dieter Rams, applied literally: a warm off-white housing (`#F4F3F0`), near-black
 text, Helvetica Neue throughout, an 8pt grid, 0.5pt hairlines instead of cards
 or shadows, and **exactly one** signal colour — the Braun orange that marks the
 word being spoken and nothing else. Dark mode is the ET66 calculator: matte
-near-black with the same orange. All tokens live in `ACIMAudio/Design.swift`;
-nothing hardcodes a colour anywhere else.
+near-black with the same orange. All tokens live in `ACIMAudio/Design.swift` and
+`android/…/ui/Design.kt`; nothing hardcodes a colour anywhere else.
 
-## Content
+## The first book
 
 The app **ships the work with it** — `ACIMAudio/Resources/acim.json`, about
 2.5 MB — so it opens instantly and works offline.
@@ -69,17 +90,39 @@ xcodegen generate
 
 Edit `project.yml`, never `ACIMAudio.xcodeproj`.
 
-## Architecture
+## Architecture (iOS)
+
+The one idea everything rests on: **one sentence is one synthesised clip**, so
+the sentence index *is* the audio position. Tapping, resuming and
+follow-the-audio cannot drift apart.
 
 - `Models.swift` — sentences (global index = audio position), paragraphs, chapters.
 - `CorpusBuilder.swift` — the shipped structured corpus → the flat model.
 - `ACIMParser.swift` — sentence segmentation, plus a fallback parser for imported `.txt`.
 - `BookLibrary.swift` — prefers the bundled corpus, caches the parsed model.
-- `AudioReader.swift` — `AVSpeechSynthesizer` speaking **one utterance per sentence**: seek, pause/resume, word-range callbacks, voice ranking (Premium → Enhanced → Default), position persistence.
+- `KokoroSynthesizer.swift` — Kokoro-82M through sherpa-onnx, on the phone. Two lexicons, because the shipped one does not know every inflection.
+- `ClipCleanup.swift` — takes the int8 model's own artefacts back out of each clip.
+- `AudioReader.swift` — look-ahead synthesis, in-flight coalescing, seek, pause/resume, position persistence.
+- `SpeechPlayer.swift` — a queue of clips handed to the node before the one ahead ends, so sentences run on without a gap.
+- `WordTiming.swift` — where each word falls inside a clip, derived from its duration.
 - `ReaderViewModel.swift` — keeps the *audio* position and the *view* position apart and owns the follow/browse state machine.
+- `ChapterPaginator.swift` — lays each chapter into page-sized containers against the real viewport, so a page is measured rather than guessed.
 - `PageView.swift` — a paragraph is one wrapped `UITextView`; a per-glyph attribute carries the sentence id, so running text wraps like a book and still resolves a tap to exactly one sentence.
 - `CarouselPager.swift` — one paging scroll view over a lazy row of all pages.
-- `ReaderScreen.swift`, `TOCView.swift`, `SettingsView.swift`, `RootView.swift` — the panels.
+- `ReaderScreen.swift`, `ChaptersView.swift`, `SettingsView.swift`, `RootView.swift` — the panels.
 
-Because the sentence index *is* the audio position, tapping, resuming and
-follow-the-audio cannot drift out of sync.
+`CLAUDE.md` holds what any of this cost to learn: the traps, and the rules that
+follow from them. Read it before changing the audio path or the reading view.
+
+## Where a second book would go in
+
+Nothing in the reader knows about *A Course in Miracles* except the corpus it
+is handed. A book is a structured JSON file plus the sentence segmentation done
+on device; `BookLibrary.swift` already prefers a bundled corpus and falls back
+to an imported `.txt`. What is missing for a library is a shelf: a list to
+choose from, and a reading position per book rather than one global position.
+
+The names still say ACIM — the target, the bundle identifier, the types. That
+is deliberate for now: a bundle identifier cannot be changed without orphaning
+every installed copy, so it should change once, when a second book actually
+arrives, rather than in anticipation of one.
