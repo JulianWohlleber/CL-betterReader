@@ -208,10 +208,12 @@ screenshot rather than from reasoning.
   part of the chapter already behind you, a hairline through the rest — two
   stroke weights on a line that had to be drawn anyway, so it costs no element
   and no extra refresh.
-- **"Nur lesen" takes the status line away entirely** — 16 lines of type
-  become 18 — and a tap on the page brings it back. It is a button in the
-  status line, not only a menu entry: the first version had it in the menu
-  alone and the owner's first question about it was how to reach it. Android's own navigation bar stays: hiding it was built and
+- **"Nur lesen" takes the controls away and leaves the folio** — the page
+  number and the progress rule stay, because knowing where you are in a
+  chapter is part of reading a book, not chrome. A tap on the page brings the
+  controls back. It is a button in the line as well as a menu entry: the first
+  version had it in the menu alone and the owner's first question about it was
+  how to reach it. Android's own navigation bar stays: hiding it was built and
   measured, and the system puts up a grey full-screen notice *every* time the
   bar goes, not once. On electronic paper that is a mid-grey modal over the
   page twice a session. Forty-eight dp is the cheaper price.
@@ -232,13 +234,21 @@ screenshot rather than from reasoning.
   rule weight, inversion and type weight.
 - **No animation, no swipe, no fling, no ripple, no spinner.** Waiting is said
   in words. The window theme sets `windowAnimationStyle` to null.
-- **All of the chrome is one line.** The transport bar the phone build carries
-  was built first and then removed: on 601 × 361 dp it took a fifth of the
-  screen, and the page fell from sixteen lines of type to twelve. Play and the
-  menu now sit in the 48 dp status line; everything rarer is on a menu
-  *screen*, which costs the page nothing. Measured on the same passage of
-  *Faust* at 21 pt: **12 lines before, 16 after**, and the Zueignung went from
-  five pages to four.
+- **All of the chrome is one line, and it is at the foot.** The transport bar
+  the phone build carries was built first and then removed: on 601 × 361 dp it
+  took a fifth of the screen, and the page fell from sixteen lines of type to
+  twelve. One line now holds the chapter, the folio, "Nur lesen", play and the
+  menu — at the bottom, where the thumb already is. Measured on the same
+  passage of *Faust* at 21 pt: **12 lines before, 16 after**, and the Zueignung
+  went from five pages to four.
+- **The menu lies over the foot of the page; it is not a screen.** The first
+  version was a screen, on the reasoning that a panel costs two writes and so
+  does a screen. That was wrong: a panel over the lower third rewrites a
+  *third* of the panel twice, a screen rewrites all of it twice. The page also
+  stays readable above it. It stops short of the line of controls rather than
+  covering it, because the hand that opened the menu reaches back to the same
+  spot to shut it — and over the panel that spot was "Bibliothek". No scrim: a
+  scrim is grey.
 - **The system status bar is hidden.** Its clock repaints once a minute, and
   every repaint is a partial refresh nobody asked for — 24 dp and a recurring
   smear, for a clock. The navigation bar stays: this phone's own keys are

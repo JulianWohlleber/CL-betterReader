@@ -27,7 +27,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.julianwohlleber.acimreader.eink.ui.ContentsScreen
 import com.julianwohlleber.acimreader.eink.ui.Eyebrow
 import com.julianwohlleber.acimreader.eink.ui.LibraryScreen
-import com.julianwohlleber.acimreader.eink.ui.MenuScreen
 import com.julianwohlleber.acimreader.eink.ui.LocalKeys
 import com.julianwohlleber.acimreader.eink.ui.Measure
 import com.julianwohlleber.acimreader.eink.ui.PaperTheme
@@ -130,12 +129,12 @@ private fun Root(model: ReaderModel) {
 
     val flashing by model.panel.flashing.collectAsStateWithLifecycle()
 
-    BackHandler(enabled = screen != Screen.LIBRARY) { model.back() }
+    val menuOpen by model.menuOpen.collectAsStateWithLifecycle()
+    BackHandler(enabled = screen != Screen.LIBRARY || menuOpen) { model.back() }
 
     when (screen) {
         Screen.LIBRARY -> LibraryScreen(model)
         Screen.SELFTEST -> SelfTestScreen(model)
-        Screen.MENU -> MenuScreen(model)
         Screen.SETTINGS -> SettingsScreen(model)
         Screen.CONTENTS -> book?.let { ContentsScreen(model, it) } ?: LibraryScreen(model)
         Screen.READING -> {

@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-enum class Screen { LIBRARY, READING, MENU, CONTENTS, SETTINGS, SELFTEST }
+enum class Screen { LIBRARY, READING, CONTENTS, SETTINGS, SELFTEST }
 
 /**
  * The reader's state, for a screen that cannot be swiped.
@@ -61,6 +61,21 @@ class ReaderModel(app: Application) : AndroidViewModel(app) {
 
     private val _minimized = MutableStateFlow(settings.minimized)
     val minimized: StateFlow<Boolean> = _minimized.asStateFlow()
+
+    /**
+     * The menu, which lies over the page rather than replacing it.
+     *
+     * A panel covering the lower third rewrites a third of the panel when it
+     * opens and the same third when it closes. A screen rewrites all of it,
+     * twice. The page is also still readable behind it, which is the point of
+     * a menu you opened by accident.
+     */
+    private val _menuOpen = MutableStateFlow(false)
+    val menuOpen: StateFlow<Boolean> = _menuOpen.asStateFlow()
+
+    fun setMenuOpen(value: Boolean) {
+        _menuOpen.value = value
+    }
 
     private val _fontSize = MutableStateFlow(settings.fontSize)
     val fontSize: StateFlow<Float> = _fontSize.asStateFlow()
@@ -141,13 +156,15 @@ class ReaderModel(app: Application) : AndroidViewModel(app) {
     // MARK: - Screens
 
     fun go(to: Screen) {
+        _menuOpen.value = false
         _screen.value = to
     }
 
     /** Back out of a screen to the page, or out of the page to the shelf. */
-    fun back(): Boolean = when (_screen.value) {
-        Screen.READING -> { closeBook(); true }
-        Screen.LIBRARY -> false
+    fun back(): Boolean = when {
+        _menuOpen.value -> { _menuOpen.value = false; true }
+        _screen.value == Screen.READING -> { closeBook(); true }
+        _screen.value == Screen.LIBRARY -> false
         else -> { _screen.value = Screen.READING; true }
     }
 

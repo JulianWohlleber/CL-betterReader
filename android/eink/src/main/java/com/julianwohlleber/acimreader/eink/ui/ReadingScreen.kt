@@ -57,12 +57,15 @@ import kotlinx.coroutines.delay
  * change is one state swap and one redraw — there is no animation to carry the
  * eye across, because on electronic paper there is no frame rate to animate at.
  *
- * **All of the chrome is one line, 48 dp tall.** This panel is 601 × 361 dp —
- * a page holds twelve lines of type at 21 pt, so a transport bar of the kind
- * the phone build carries was costing a fifth of the book. It is gone: play
- * and the menu sit in the status line, page turns are the margins and the
- * volume rocker, and everything rarer lives on [MenuScreen], which is a screen
- * and therefore costs the page nothing.
+ * **All of the chrome is one line, 48 dp tall, and it is at the foot.** This
+ * panel is 601 × 361 dp — a page holds twelve lines of type at 21 pt, so a
+ * transport bar of the kind the phone build carries was costing a fifth of the
+ * book. One line holds all of it, at the bottom where a thumb already is, and
+ * everything rarer is on [MenuPanel], which lies over the foot of the page.
+ *
+ * **The page number never goes away.** "Nur lesen" takes the line with it but
+ * leaves the folio and the progress rule: knowing where you are in a chapter
+ * is not chrome.
  *
  * **Nothing on this screen changes size.** Not the status line when the voice
  * is loading, not when the page is away from the voice, not when a sentence is
@@ -85,6 +88,7 @@ fun ReadingScreen(model: ReaderModel, book: AcimBook, spec: BookSpec) {
     val following by model.followingAudio.collectAsStateWithLifecycle()
     val fontSize by model.fontSize.collectAsStateWithLifecycle()
     val minimized by model.minimized.collectAsStateWithLifecycle()
+    val menuOpen by model.menuOpen.collectAsStateWithLifecycle()
     val spans by model.pageSpans.collectAsStateWithLifecycle()
 
     val measurer = rememberTextMeasurer()
@@ -144,7 +148,7 @@ fun ReadingScreen(model: ReaderModel, book: AcimBook, spec: BookSpec) {
     // while the page is the screen on show, so a list or a settings screen in
     // front of it keeps the keys for itself; see Keys.
     val volumeTurnsPages by model.volumeTurnsPages.collectAsStateWithLifecycle()
-    OwnsKeys {
+    OwnsKeys(enabled = !menuOpen) {
         when {
             !volumeTurnsPages -> false
             it in Keys.PAGE_BACK && canTurnBack -> { turnBack(); true }
@@ -158,18 +162,6 @@ fun ReadingScreen(model: ReaderModel, book: AcimBook, spec: BookSpec) {
 
     Column(Modifier.fillMaxSize().background(p.paper)) {
 
-        if (!minimized) {
-            StatusLine(
-                model = model,
-                title = book.heading(ofSentence = viewSentenceId).ifEmpty { spec.title },
-                following = following,
-                page = index + 1,
-                pages = pageCount,
-            )
-            // The boundary says how far into the chapter the page is, in two
-            // stroke weights. It is the rule that was there anyway.
-            ProgressRule((index + 1).toFloat() / pageCount)
-        }
 
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
             // The gutter is reserved whatever the marker setting, so switching
@@ -224,6 +216,40 @@ fun ReadingScreen(model: ReaderModel, book: AcimBook, spec: BookSpec) {
             PageEdges(canTurnBack, canTurnOn, turnBack, turnOn)
         }
 
+        // The boundary between book and controls says how far into the
+        // chapter the page is, in two stroke weights. It is the rule that had
+        // to be drawn anyway, so the progress costs no element and no refresh.
+        ProgressRule((index + 1).toFloat() / pageCount)
+
+        if (minimized) Folio(index + 1, pageCount)
+        else StatusLine(
+            model = model,
+            menuOpen = menuOpen,
+            title = book.heading(ofSentence = viewSentenceId).ifEmpty { spec.title },
+            following = following,
+            page = index + 1,
+            pages = pageCount,
+        )
+    }
+
+    if (menuOpen) MenuPanel(model)
+}
+
+/**
+ * Where you are, and nothing else — what is left of the foot in "Nur lesen".
+ *
+ * The page number is not chrome. Knowing how far into a chapter you are is
+ * part of reading a book, so "Nur lesen" takes the controls and leaves the
+ * folio and the rule above it.
+ */
+@Composable
+private fun Folio(page: Int, pages: Int) {
+    val p = paper()
+    Box(
+        Modifier.fillMaxWidth().height(Measure.x(3f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        BasicText("$page/$pages", style = PaperType.mono.copy(color = p.ink), maxLines = 1)
     }
 }
 
@@ -239,6 +265,7 @@ fun ReadingScreen(model: ReaderModel, book: AcimBook, spec: BookSpec) {
 @Composable
 private fun StatusLine(
     model: ReaderModel,
+    menuOpen: Boolean,
     title: String,
     following: Boolean,
     page: Int,
@@ -259,7 +286,7 @@ private fun StatusLine(
     }
 
     Row(
-        Modifier.fillMaxWidth().height(Measure.target + Measure.unit).padding(top = Measure.unit),
+        Modifier.fillMaxWidth().height(Measure.foot).padding(bottom = Measure.unit),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // Where the page is, and — when it is away from the voice — the way
@@ -303,7 +330,9 @@ private fun StatusLine(
             if (playing) "Anhalten" else "Vorlesen",
         ) { if (playing) model.pressedPause() else model.pressedPlay() }
 
-        PaperGlyphTap(Glyph.MENU, "Menü") { model.go(Screen.MENU) }
+        // A toggle, because the panel leaves this line showing on purpose:
+        // the hand that opened the menu reaches for the same place to shut it.
+        PaperGlyphTap(Glyph.MENU, "Menü") { model.setMenuOpen(!menuOpen) }
     }
 }
 

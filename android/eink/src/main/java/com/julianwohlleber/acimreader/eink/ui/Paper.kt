@@ -158,6 +158,9 @@ object Measure {
      * at the last two characters of a line to pick a sentence.
      */
     val edge = 44.dp
+
+    /** Height of the reading page's one line of controls, at its foot. */
+    val foot = target + unit
 }
 
 /**
