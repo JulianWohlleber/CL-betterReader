@@ -58,26 +58,28 @@ Everything runs on the phone. There is no network call anywhere in either app.
 ## 3. Branches, and a warning about `main`
 
 ```
-main                        2d75e8b   STALE — has neither the current iOS app nor Android
+main                        2d75e8b   stale until PR #5 is merged (see below)
 vibe/library                HEAD      the iOS reader as it stands, plus Android (merged here)
 vibe/acim-android-reader    7a8d153   the Android reader; now merged into vibe/library
 vibe/acim-audio-reader      18183fa   superseded
 vibe/acim-progress          c4f6fdb   superseded
 ```
 
-**Do not branch from `main`.** It is a merge from October and predates the
-library, the EPUB importer, the player panel and the whole Android build.
-Branch from `vibe/library`. Whether `main` should be fast-forwarded to it is a
-decision for the owner, not something to do quietly — it is the default branch
-on GitHub and anything pointed at it will move.
+**Branch from `vibe/library`, not from `main` — for now.** `main` is a merge
+from October and predates the library, the EPUB importer, the player panel and
+the whole Android build. That is about to change: see the pull request below.
 
-**There is an open pull request, and it points at the wrong place.**
-[#5](https://github.com/JulianWohlleber/CL-betterReader/pull/5), 33 commits,
-merges `vibe/library` into **`vibe/acim-progress`** — a branch this file lists
-as superseded. It is mergeable, which is the hazard: merging it as it stands
-moves work into a dead branch and leaves `main` exactly as stale as it is now.
-Either retarget it to `main` or close it, but that is the owner's call and it
-has deliberately not been touched here.
+**Pull request [#5](https://github.com/JulianWohlleber/CL-betterReader/pull/5)
+brings `main` up to date.** It originally merged `vibe/library` into
+`vibe/acim-progress` — a branch this file lists as superseded — which would have
+moved the current work into a dead branch and left `main` exactly as stale as it
+was. It was **retargeted to `main` on the owner's instruction** on 2026-12-23.
+
+`main` is a direct ancestor of `vibe/library`: 38 commits ahead, none behind, so
+the merge is a fast-forward with nothing to resolve. GitHub reports it
+`MERGEABLE` / `CLEAN`, 72 files, +9 942 / −699. **Once it is merged, `main`
+becomes the branch to start from** and the sentence above stops applying — the
+merge itself is the owner's to press, as is every merge in this repository.
 
 ## 4. What is not in the repository
 
