@@ -63,9 +63,12 @@ import kotlinx.coroutines.delay
  * book. One line holds all of it, at the bottom where a thumb already is, and
  * everything rarer is on [MenuPanel], which lies over the foot of the page.
  *
- * **The page number never goes away.** "Nur lesen" takes the line with it but
- * leaves the folio and the progress rule: knowing where you are in a chapter
- * is not chrome.
+ * **"Nur lesen" is the other way of using this app**, not a tidier version of
+ * the first. It stops the voice, takes the controls, the progress rule and the
+ * marker away, and leaves the book and the folio. Nothing on the page then
+ * moves at all until a page is turned — which is the one state electronic
+ * paper was built for. Knowing where you are in a chapter is not chrome, so
+ * the folio stays.
  *
  * **Nothing on this screen changes size.** Not the status line when the voice
  * is loading, not when the page is away from the voice, not when a sentence is
@@ -197,6 +200,10 @@ fun ReadingScreen(model: ReaderModel, book: AcimBook, spec: BookSpec) {
                     page = page,
                     style = style,
                     gutter = gutter,
+                    // Nothing of the voice shows in reading mode, marker
+                    // included. The gutter stays reserved, so switching modes
+                    // never re-breaks a line.
+                    showMarker = !minimized,
                     // Minimized, the page is the only thing on the screen and
                     // a tap has to be able to bring the controls back — so it
                     // does that instead of moving the voice.
@@ -219,7 +226,9 @@ fun ReadingScreen(model: ReaderModel, book: AcimBook, spec: BookSpec) {
         // The boundary between book and controls says how far into the
         // chapter the page is, in two stroke weights. It is the rule that had
         // to be drawn anyway, so the progress costs no element and no refresh.
-        ProgressRule((index + 1).toFloat() / pageCount)
+        // Reading mode has no controls to be bounded from, and a bar creeping
+        // across the foot is the sort of thing that mode exists to remove.
+        if (!minimized) ProgressRule((index + 1).toFloat() / pageCount)
 
         if (minimized) Folio(index + 1, pageCount)
         else StatusLine(
@@ -358,6 +367,7 @@ private fun PageBody(
     page: ChapterPaginator.Page,
     style: TextStyle,
     gutter: Dp,
+    showMarker: Boolean,
     onTapSentence: (Int) -> Unit,
 ) {
     val p = paper()
@@ -368,7 +378,7 @@ private fun PageBody(
     // Every redraw of the page is one partial refresh of the panel. Counted
     // here, where it actually happens, rather than at each of the three places
     // that can cause one.
-    LaunchedEffect(page.index, sentenceId) {
+    LaunchedEffect(page.index, if (showMarker) sentenceId else -1) {
         if (model.panel.countPartial()) {
             model.panel.beginFlash()
             delay(Panel.FLASH_MS)
@@ -384,6 +394,7 @@ private fun PageBody(
         // Drawn beside the text, never over it: no letter is rewritten when it
         // moves, so what ghosting it leaves stays inside this strip.
         Canvas(Modifier.width(gutter).fillMaxHeight()) {
+            if (!showMarker) return@Canvas
             val result = layout ?: return@Canvas
             val span = page.text.rangeOf(sentenceId) ?: return@Canvas
             val firstLine = result.getLineForOffset(span.first)

@@ -206,7 +206,16 @@ class ReaderModel(app: Application) : AndroidViewModel(app) {
     // MARK: - Settings
 
     /** The page alone: no status line, no system bars. */
+    /**
+     * Reading, with nothing of the voice on the page and no voice.
+     *
+     * Entering it stops the reading. It is not a smaller set of controls, it
+     * is the other way of using this app: the eye reads, nothing moves, and
+     * there is no marker because there is nothing to mark. Leaving it does not
+     * start the voice again — the reader does that, from where they now are.
+     */
     fun setMinimized(value: Boolean) {
+        if (value) reader.pause()
         settings.minimized = value
         _minimized.value = value
     }

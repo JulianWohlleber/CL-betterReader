@@ -208,12 +208,15 @@ screenshot rather than from reasoning.
   part of the chapter already behind you, a hairline through the rest — two
   stroke weights on a line that had to be drawn anyway, so it costs no element
   and no extra refresh.
-- **"Nur lesen" takes the controls away and leaves the folio** — the page
-  number and the progress rule stay, because knowing where you are in a
-  chapter is part of reading a book, not chrome. A tap on the page brings the
-  controls back. It is a button in the line as well as a menu entry: the first
-  version had it in the menu alone and the owner's first question about it was
-  how to reach it. Android's own navigation bar stays: hiding it was built and
+- **"Nur lesen" is the other way of using this app**, not a tidier version of
+  the first. It stops the voice and removes everything the voice leaves on the
+  page: the controls, the progress rule and the marker. What stays is the book
+  and the folio, because knowing where you are in a chapter is part of reading
+  and not chrome. Nothing on the page moves at all until a page is turned —
+  which is the one state electronic paper was built for. A tap brings the
+  controls back; it does not start the voice again. It is a button in the line
+  as well as a menu entry: the first version had it in the menu alone and the
+  owner's first question about it was how to reach it. Android's own navigation bar stays: hiding it was built and
   measured, and the system puts up a grey full-screen notice *every* time the
   bar goes, not once. On electronic paper that is a mid-grey modal over the
   page twice a session. Forty-eight dp is the cheaper price.
