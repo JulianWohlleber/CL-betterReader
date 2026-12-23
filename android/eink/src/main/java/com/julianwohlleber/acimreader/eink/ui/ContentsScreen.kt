@@ -89,7 +89,12 @@ fun ContentsScreen(model: ReaderModel, book: AcimBook) {
 fun ScreenHeading(title: String, onBack: () -> Unit) {
     val p = paper()
     Row(
-        Modifier.fillMaxWidth().padding(Measure.unit),
+        Modifier
+            .fillMaxWidth()
+            // More above than below: with the system status bar hidden this
+            // row is the top edge of the device, and a 48 dp target flush
+            // against a bezel is hard to hit.
+            .padding(start = Measure.unit, end = Measure.unit, top = Measure.x(2f), bottom = Measure.unit),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         PaperGlyphButton(Glyph.BACK, "Zurück", onClick = onBack)

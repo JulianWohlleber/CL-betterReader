@@ -210,6 +210,23 @@ screenshot rather than from reasoning.
   rule weight, inversion and type weight.
 - **No animation, no swipe, no fling, no ripple, no spinner.** Waiting is said
   in words. The window theme sets `windowAnimationStyle` to null.
+- **All of the chrome is one line.** The transport bar the phone build carries
+  was built first and then removed: on 601 × 361 dp it took a fifth of the
+  screen, and the page fell from sixteen lines of type to twelve. Play and the
+  menu now sit in the 48 dp status line; everything rarer is on a menu
+  *screen*, which costs the page nothing. Measured on the same passage of
+  *Faust* at 21 pt: **12 lines before, 16 after**, and the Zueignung went from
+  five pages to four.
+- **The system status bar is hidden.** Its clock repaints once a minute, and
+  every repaint is a partial refresh nobody asked for — 24 dp and a recurring
+  smear, for a clock. The navigation bar stays: this phone's own keys are
+  unknown, and an app that cannot be left is worse than one 48 dp shorter.
+- **Nothing on the page changes size.** Not the status line while the voice
+  loads, not when the page is away from the voice, not while a sentence is
+  being made. Each of those used to add or remove a line, and a text box that
+  changes height re-breaks and rewrites the whole page. They now write into
+  slots that are always there — including a reserved, usually empty 48 dp box
+  for the return-to-voice glyph.
 - **Glyphs are drawn, not imported**, on a `Canvas` with explicit stroke
   weights, because an imported vector's hairlines smear.
 - **The browse/follow state machine was not ported**, as §5.4 of the plan

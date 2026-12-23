@@ -367,7 +367,28 @@ emulator -avd kompakt -no-window -gpu swiftshader_indirect
   reading with the word marker on, and the black frame fired. The 450 ms
   debounce on the word marker is doing its job.
 
-### 8.7 One thing in this build that is reasoned, not measured
+### 8.7 What the chrome cost, measured in lines
+
+The first build put a transport bar along the bottom, as the phone build has.
+On this panel — 601 × 361 dp — that was the wrong shape, and the way to see it
+was to count lines of type rather than to argue about proportions.
+
+Same passage of *Faust I*, same 21 pt, same device:
+
+| | lines on the page | pages in *Zueignung* |
+|---|---|---|
+| status bar + header + transport | 12 | 5 |
+| one 48 dp status line, no system status bar | **16** | **4** |
+
+A third more text and a fifth fewer page turns — and on this screen a page turn
+is a full rewrite, so the second column is the one that costs refreshes.
+
+What moved: play and the menu into the status line, everything rarer onto a
+menu *screen*. A screen rather than a panel over the page, because a panel
+leaves the page beneath it and bringing it back is a second full rewrite — the
+same two writes a screen costs, but a screen gives the controls the whole 601 dp.
+
+### 8.8 One thing in this build that is reasoned, not measured
 
 The ghosting policy: a full-screen black frame every 12 partial refreshes.
 Nobody has watched this screen ghost. The interval is a guess with a dial next

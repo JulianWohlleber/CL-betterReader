@@ -5,6 +5,9 @@ import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,6 +27,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.julianwohlleber.acimreader.eink.ui.ContentsScreen
 import com.julianwohlleber.acimreader.eink.ui.Eyebrow
 import com.julianwohlleber.acimreader.eink.ui.LibraryScreen
+import com.julianwohlleber.acimreader.eink.ui.MenuScreen
 import com.julianwohlleber.acimreader.eink.ui.LocalKeys
 import com.julianwohlleber.acimreader.eink.ui.Measure
 import com.julianwohlleber.acimreader.eink.ui.PaperTheme
@@ -49,9 +53,18 @@ class ReaderActivity : ComponentActivity() {
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
-        // Deliberately not enableEdgeToEdge(): drawing under the status bar
-        // means the clock repaints over the page, and every repaint is a
-        // partial refresh of the panel the reader did not ask for.
+        // The status bar is hidden rather than drawn under. Its clock
+        // repaints once a minute, and on electronic paper that is a partial
+        // refresh of the panel nobody asked for — on a 601 dp screen it also
+        // costs 24 dp, which is most of a line of type. The navigation bar
+        // stays: this phone's own keys are unknown, and an app that cannot be
+        // left is worse than one that is 48 dp shorter.
+        WindowCompat.setDecorFitsSystemWindows(window, true)
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            hide(WindowInsetsCompat.Type.statusBars())
+            systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        }
         setContent {
             val model: ReaderModel = viewModel()
             keys = model.keys
@@ -115,6 +128,7 @@ private fun Root(model: ReaderModel) {
     when (screen) {
         Screen.LIBRARY -> LibraryScreen(model)
         Screen.SELFTEST -> SelfTestScreen(model)
+        Screen.MENU -> MenuScreen(model)
         Screen.SETTINGS -> SettingsScreen(model)
         Screen.CONTENTS -> book?.let { ContentsScreen(model, it) } ?: LibraryScreen(model)
         Screen.READING -> {

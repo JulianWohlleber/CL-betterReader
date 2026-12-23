@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-enum class Screen { LIBRARY, READING, CONTENTS, SETTINGS, SELFTEST }
+enum class Screen { LIBRARY, READING, MENU, CONTENTS, SETTINGS, SELFTEST }
 
 /**
  * The reader's state, for a screen that cannot be swiped.

@@ -10,6 +10,7 @@ import androidx.compose.foundation.gestures.ScrollScope
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -230,7 +231,7 @@ fun PaperButton(
  * heavier for this panel without redrawing an asset — and the whole set is six
  * shapes, so there is nothing to gain from a library.
  */
-enum class Glyph { PLAY, PAUSE, PREVIOUS, NEXT, OPEN, CONTENTS, SETTINGS, BACK, FLASH }
+enum class Glyph { PLAY, PAUSE, PREVIOUS, NEXT, OPEN, CONTENTS, SETTINGS, BACK, FLASH, MENU, VOICE }
 
 @Composable
 fun PaperGlyph(glyph: Glyph, tint: Color, size: Dp = 26.dp, behind: Color = paper().paper) {
@@ -290,6 +291,20 @@ fun PaperGlyph(glyph: Glyph, tint: Color, size: Dp = 26.dp, behind: Color = pape
                     )
                 }
             }
+            // Three equal bars. Carbon's overflow menu, and deliberately not
+            // the CONTENTS glyph: that one has bullets, because it is a list of
+            // chapters, and these two sit a thumb's width apart.
+            Glyph.MENU -> for (i in 0..2) {
+                val y = 0.24f + i * 0.26f
+                drawRect(tint, Offset(0.14f * w, y * w - s / 2), Size(0.72f * w, s))
+            }
+            // Back to where the voice is: an arrow turning back on itself.
+            Glyph.VOICE -> {
+                drawRect(tint, Offset(0.22f * w, 0.30f * w), Size(0.56f * w, s))
+                drawRect(tint, Offset(0.78f * w - s, 0.30f * w), Size(s, 0.32f * w))
+                line(0.38f, 0.16f, 0.22f, 0.32f); line(0.22f, 0.32f, 0.38f, 0.48f)
+                drawRect(tint, Offset(0.22f * w, 0.62f * w), Size(0.56f * w, s))
+            }
             Glyph.BACK -> {
                 line(0.52f, 0.18f, 0.18f, 0.50f); line(0.18f, 0.50f, 0.52f, 0.82f)
                 drawRect(tint, Offset(0.18f * w, 0.50f * w - s / 2), Size(0.66f * w, s))
@@ -300,6 +315,35 @@ fun PaperGlyph(glyph: Glyph, tint: Color, size: Dp = 26.dp, behind: Color = pape
                 drawRect(behind, Offset(0.36f * w, 0.36f * w), Size(0.28f * w, 0.28f * w))
             }
         }
+    }
+}
+
+/**
+ * A glyph that is a tap target and nothing else: no border, no fill.
+ *
+ * The reading page has one line for all of its controls, and a bordered button
+ * inside a 48 dp line leaves the glyph no room. Without a border the target is
+ * invisible, which is why it is given the full height of the line — the thumb
+ * finds it by the glyph, and misses land on the glyph's own padding.
+ */
+@Composable
+fun PaperGlyphTap(
+    glyph: Glyph,
+    label: String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    size: Dp = 22.dp,
+    onClick: () -> Unit,
+) {
+    val p = paper()
+    Box(
+        modifier
+            .defaultMinSize(minWidth = Measure.target, minHeight = Measure.target)
+            .fillMaxHeight()
+            .tap(enabled, label, onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        PaperGlyph(glyph, tint = p.ink, size = size)
     }
 }
 

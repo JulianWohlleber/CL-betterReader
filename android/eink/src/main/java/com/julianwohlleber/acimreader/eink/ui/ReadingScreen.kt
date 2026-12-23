@@ -61,6 +61,19 @@ import kotlinx.coroutines.delay
  * change is one state swap and one redraw — there is no animation to carry the
  * eye across, because on electronic paper there is no frame rate to animate at.
  *
+ * **All of the chrome is one line, 48 dp tall.** This panel is 601 × 361 dp —
+ * a page holds twelve lines of type at 21 pt, so a transport bar of the kind
+ * the phone build carries was costing a fifth of the book. It is gone: play
+ * and the menu sit in the status line, page turns are the margins and the
+ * volume rocker, and everything rarer lives on [MenuScreen], which is a screen
+ * and therefore costs the page nothing.
+ *
+ * **Nothing on this screen changes size.** Not the status line when the voice
+ * is loading, not when the page is away from the voice, not when a sentence is
+ * being made. Every one of those used to add or remove a line, and on
+ * electronic paper a text box that changes height re-breaks and rewrites the
+ * whole page. Each of them now writes into a slot that is always there.
+ *
  * **The browse/follow state machine of the phone build is deliberately absent.**
  * It existed to reconcile a Compose pager with the voice: a swipe and a
  * programmatic scroll reach the model looking identical, and the day that cost
@@ -124,12 +137,10 @@ fun ReadingScreen(model: ReaderModel, book: AcimBook, spec: BookSpec) {
 
     Column(Modifier.fillMaxSize().background(p.paper)) {
 
-        PageHeading(
-            book = book,
-            spec = spec,
-            viewSentenceId = viewSentenceId,
+        StatusLine(
+            model = model,
+            title = book.heading(ofSentence = viewSentenceId).ifEmpty { spec.title },
             following = following,
-            audioChapterId = audioChapterId,
             page = index + 1,
             pages = pageCount,
         )
@@ -165,65 +176,82 @@ fun ReadingScreen(model: ReaderModel, book: AcimBook, spec: BookSpec) {
                 )
             }
 
-            // Two tall zones in the margins, beside the text column rather than
-            // over it, so a tap meant for a sentence is not swallowed. The
-            // visible page buttons are in the transport; these are for the thumb
-            // already holding the device.
+            // Two tall zones in the margins, beside the text column rather
+            // than over it, so a tap meant for a sentence is not swallowed.
+            // With the transport gone these and the volume rocker are the page
+            // turn; the menu names both, because an invisible target that
+            // nobody is told about is not a control.
             PageEdges(canTurnBack, canTurnOn, turnBack, turnOn)
         }
 
-        Rule(strong = true)
-        Transport(model, canTurnBack, canTurnOn, turnBack, turnOn)
     }
 }
 
 /**
- * Chapter, page counter, and — only when they differ — where the voice went.
+ * Chapter, state, page counter, play, menu — one line, fixed height.
  *
- * The phone build puts "BROWSING" in the header. Here the page can only be away
- * from the voice because a button was pressed, so the line says where the voice
- * is rather than announcing a mode.
+ * Every slot in it is always present. The counter slot carries the page while
+ * there is nothing to say and the state of the engine while there is ("lädt
+ * 40 %", "erzeugt", "Fehler"), because a note that appears and disappears
+ * would move the text under it. The return-to-voice glyph is drawn only when
+ * the page is away from the voice, but its width is reserved either way.
  */
 @Composable
-private fun PageHeading(
-    book: AcimBook,
-    spec: BookSpec,
-    viewSentenceId: Int,
+private fun StatusLine(
+    model: ReaderModel,
+    title: String,
     following: Boolean,
-    audioChapterId: Int,
     page: Int,
     pages: Int,
 ) {
     val p = paper()
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = Measure.margin, vertical = Measure.unit),
+    val playing by model.reader.isPlaying.collectAsStateWithLifecycle()
+    val preparing by model.reader.isPreparing.collectAsStateWithLifecycle()
+    val loading by model.reader.isLoadingModel.collectAsStateWithLifecycle()
+    val progress by model.reader.loadProgress.collectAsStateWithLifecycle()
+    val error by model.reader.engineError.collectAsStateWithLifecycle()
+
+    val state = when {
+        error != null -> "Fehler"
+        loading -> "lädt ${(progress * 100).toInt()} %"
+        preparing -> "erzeugt"
+        else -> "$page/$pages"
+    }
+
+    Row(
+        Modifier.fillMaxWidth().height(Measure.target + Measure.unit).padding(top = Measure.unit),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(verticalAlignment = Alignment.Top) {
-            BasicText(
-                book.heading(ofSentence = viewSentenceId).ifEmpty { spec.title },
-                style = PaperType.title(16f).copy(color = p.ink),
-                maxLines = 2,
-                modifier = Modifier.weight(1f),
-            )
-            Spacer(Modifier.width(Measure.unit))
-            BasicText(
-                "$page/$pages",
-                style = PaperType.mono.copy(color = p.ink),
-                maxLines = 1,
-            )
+        Spacer(Modifier.width(Measure.margin))
+        BasicText(
+            title,
+            style = PaperType.title(15f).copy(color = p.ink),
+            maxLines = 1,
+            modifier = Modifier.weight(1f),
+        )
+        Spacer(Modifier.width(Measure.unit))
+
+        // Reserved whether it is drawn or not: a glyph that comes and goes must
+        // not shift the counter beside it.
+        Box(Modifier.width(Measure.target).fillMaxHeight()) {
+            if (!following) {
+                PaperGlyphTap(Glyph.VOICE, "Zurück zur Stimme") { model.returnToAudio() }
+            }
         }
-        if (!following) {
-            Spacer(Modifier.height(4.dp))
-            BasicText(
-                "Die Stimme ist bei " +
-                    (book.chapter(audioChapterId)?.title?.takeIf { it.isNotEmpty() }
-                        ?: "einer anderen Stelle"),
-                style = PaperType.mono.copy(color = p.ink),
-                maxLines = 1,
-            )
-        }
+
+        BasicText(
+            state,
+            style = PaperType.mono.copy(color = p.ink),
+            maxLines = 1,
+        )
+        Spacer(Modifier.width(Measure.unit))
+
+        PaperGlyphTap(
+            if (playing) Glyph.PAUSE else Glyph.PLAY,
+            if (playing) "Anhalten" else "Vorlesen",
+        ) { if (playing) model.pressedPause() else model.pressedPlay() }
+
+        PaperGlyphTap(Glyph.MENU, "Menü") { model.go(Screen.MENU) }
     }
 }
 
@@ -396,68 +424,4 @@ private fun BoxWithConstraintsScope.PageEdges(
             .fillMaxHeight()
             .tap(canTurnOn, "Eine Seite weiter", turnOn)
     )
-}
-
-/** Play, page, contents, settings. Nothing hidden behind a gesture. */
-@Composable
-private fun Transport(
-    model: ReaderModel,
-    canTurnBack: Boolean,
-    canTurnOn: Boolean,
-    turnBack: () -> Unit,
-    turnOn: () -> Unit,
-) {
-    val playing by model.reader.isPlaying.collectAsStateWithLifecycle()
-    val preparing by model.reader.isPreparing.collectAsStateWithLifecycle()
-    val loadingModel by model.reader.isLoadingModel.collectAsStateWithLifecycle()
-    val progress by model.reader.loadProgress.collectAsStateWithLifecycle()
-    val error by model.reader.engineError.collectAsStateWithLifecycle()
-    val following by model.followingAudio.collectAsStateWithLifecycle()
-    val p = paper()
-
-    Column(Modifier.fillMaxWidth().padding(Measure.unit)) {
-        // Waiting is said in words and a number, never with a spinner: a
-        // rotating thing on electronic paper is one partial refresh per frame.
-        val note = when {
-            error != null -> error
-            loadingModel -> "Stimme wird geladen … ${(progress * 100).toInt()} %"
-            preparing -> "Satz wird erzeugt …"
-            else -> null
-        }
-        if (note != null) {
-            BasicText(
-                note,
-                style = PaperType.mono.copy(color = p.ink),
-                modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
-                maxLines = 2,
-            )
-        }
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(Measure.unit),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            PaperGlyphButton(
-                if (playing) Glyph.PAUSE else Glyph.PLAY,
-                if (playing) "Anhalten" else "Vorlesen",
-                filled = !playing,
-            ) { if (playing) model.pressedPause() else model.pressedPlay() }
-
-            PaperGlyphButton(Glyph.PREVIOUS, "Eine Seite zurück", enabled = canTurnBack) {
-                turnBack()
-            }
-            PaperGlyphButton(Glyph.NEXT, "Eine Seite weiter", enabled = canTurnOn) {
-                turnOn()
-            }
-
-            Spacer(Modifier.weight(1f))
-
-            PaperGlyphButton(Glyph.CONTENTS, "Inhalt") { model.go(Screen.CONTENTS) }
-            PaperGlyphButton(Glyph.SETTINGS, "Einstellungen") { model.go(Screen.SETTINGS) }
-        }
-        if (!following) {
-            Spacer(Modifier.height(Measure.unit))
-            PaperButton("Zurück zur Stimme", Modifier.fillMaxWidth()) { model.returnToAudio() }
-        }
-    }
 }
