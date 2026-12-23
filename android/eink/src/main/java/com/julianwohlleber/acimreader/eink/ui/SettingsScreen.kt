@@ -21,7 +21,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.julianwohlleber.acimreader.eink.Marker
 import com.julianwohlleber.acimreader.eink.ReaderModel
 import com.julianwohlleber.acimreader.eink.Screen
 
@@ -36,7 +35,6 @@ import com.julianwohlleber.acimreader.eink.Screen
 @Composable
 fun SettingsScreen(model: ReaderModel) {
     val p = paper()
-    val marker by model.marker.collectAsStateWithLifecycle()
     val fontSize by model.fontSize.collectAsStateWithLifecycle()
     val light by model.lightVoice.collectAsStateWithLifecycle()
     val flash by model.flashEvery.collectAsStateWithLifecycle()
@@ -54,15 +52,6 @@ fun SettingsScreen(model: ReaderModel) {
                 onLess = { model.setFontSize(fontSize - 1f) },
                 onMore = { model.setFontSize(fontSize + 1f) },
             )
-
-            Section("Markierung")
-            for (option in Marker.entries) {
-                Choice(
-                    title = option.label,
-                    note = option.note,
-                    chosen = option == marker,
-                ) { model.setMarker(option) }
-            }
 
             Section("Stimme")
             Choice(

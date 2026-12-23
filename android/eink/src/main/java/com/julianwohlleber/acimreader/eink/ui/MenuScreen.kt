@@ -31,7 +31,6 @@ import com.julianwohlleber.acimreader.eink.Screen
 @Composable
 fun MenuScreen(model: ReaderModel) {
     val p = paper()
-    val playing by model.reader.isPlaying.collectAsStateWithLifecycle()
     val following by model.followingAudio.collectAsStateWithLifecycle()
     val error by model.reader.engineError.collectAsStateWithLifecycle()
 
@@ -40,12 +39,11 @@ fun MenuScreen(model: ReaderModel) {
         Rule(strong = true)
 
         Column(Modifier.padding(Measure.margin)) {
-            PaperButton(
-                if (playing) "Anhalten" else "Vorlesen",
-                Modifier.fillMaxWidth(),
-                filled = !playing,
-            ) {
-                if (playing) model.pressedPause() else model.pressedPlay()
+            // Play and pause are not here. They are one tap away on the page
+            // itself, and a control that exists in two places is a control the
+            // reader has to choose between.
+            PaperButton("Nur lesen", Modifier.fillMaxWidth(), filled = true) {
+                model.setMinimized(true)
                 model.go(Screen.READING)
             }
 
@@ -76,7 +74,8 @@ fun MenuScreen(model: ReaderModel) {
             BasicText(
                 "Linker und rechter Rand der Seite blättern. Die Lautstärkewippe " +
                     "blättert ebenfalls, solange die Seite vorn ist. Ein Tipper auf " +
-                    "einen Satz schickt die Stimme dorthin.",
+                    "einen Satz schickt die Stimme dorthin. „Nur lesen\" nimmt alles " +
+                    "vom Schirm außer dem Buch; ein Tipper auf die Seite holt es zurück.",
                 style = PaperType.label.copy(color = p.ink),
             )
         }

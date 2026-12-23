@@ -10,12 +10,9 @@ import com.julianwohlleber.acimreader.data.BookSpec
 import com.julianwohlleber.acimreader.data.Corpus
 import com.julianwohlleber.acimreader.data.Shelf
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -62,8 +59,8 @@ class ReaderModel(app: Application) : AndroidViewModel(app) {
     private val _followingAudio = MutableStateFlow(true)
     val followingAudio: StateFlow<Boolean> = _followingAudio.asStateFlow()
 
-    private val _marker = MutableStateFlow(settings.marker)
-    val marker: StateFlow<Marker> = _marker.asStateFlow()
+    private val _minimized = MutableStateFlow(settings.minimized)
+    val minimized: StateFlow<Boolean> = _minimized.asStateFlow()
 
     private val _fontSize = MutableStateFlow(settings.fontSize)
     val fontSize: StateFlow<Float> = _fontSize.asStateFlow()
@@ -78,40 +75,27 @@ class ReaderModel(app: Application) : AndroidViewModel(app) {
     val volumeTurnsPages: StateFlow<Boolean> = _volumeTurnsPages.asStateFlow()
 
     /**
-     * The word marker, slowed down on purpose.
-     *
-     * [AudioReader.currentWordRange] republishes as often as the words change,
-     * which on a phone is the right rate and here is a partial refresh several
-     * times a second. Debounced so the page redraws when the marker has settled
-     * on a word rather than while it is passing through one. 450 ms is longer
-     * than most words and shorter than most phrases.
-     */
-    @OptIn(FlowPreview::class)
-    val wordRange: StateFlow<IntRange?> = MutableStateFlow<IntRange?>(null).also { out ->
-        viewModelScope.launch {
-            reader.currentWordRange
-                .debounce(WORD_SETTLE_MS)
-                .distinctUntilChanged()
-                .collect { out.value = it }
-        }
-    }.asStateFlow()
-
-    /**
-     * Where the pages of the chapter on screen begin.
+     * Which sentences each page of the chapter on screen holds.
      *
      * Only the reading view knows how big a page is, so only it can paginate —
      * but the header's counter and the page buttons sit outside the box it
      * measures in. Rather than report a movement back the way the phone build's
-     * pager does, the view publishes a *description*: the first sentence id of
-     * each page of the chapter it just laid out. Everything else is derived
-     * from it, and a list of ints compares by value, so republishing the same
-     * layout changes nothing.
+     * pager does, the view publishes a *description*: first and last sentence
+     * of each page of the chapter it just laid out. Everything else is derived
+     * from it, and a list of ranges compares by value, so republishing the
+     * same layout changes nothing.
+     *
+     * It is a range and not just the first sentence because a sentence can
+     * span a page break and then belongs to both pages. With only the starts,
+     * the counter and the text disagreed about which page a shared sentence
+     * was on, and a page turn onto one moved the counter while the text stood
+     * still.
      */
-    private val _pageStarts = MutableStateFlow<List<Int>>(emptyList())
-    val pageStarts: StateFlow<List<Int>> = _pageStarts.asStateFlow()
+    private val _pageSpans = MutableStateFlow<List<IntRange>>(emptyList())
+    val pageSpans: StateFlow<List<IntRange>> = _pageSpans.asStateFlow()
 
-    fun setPageStarts(starts: List<Int>) {
-        if (_pageStarts.value != starts) _pageStarts.value = starts
+    fun setPageSpans(spans: List<IntRange>) {
+        if (_pageSpans.value != spans) _pageSpans.value = spans
     }
 
     /** Where each book was left, for the library. */
@@ -204,9 +188,10 @@ class ReaderModel(app: Application) : AndroidViewModel(app) {
 
     // MARK: - Settings
 
-    fun setMarker(value: Marker) {
-        settings.marker = value
-        _marker.value = value
+    /** The page alone: no status line, no system bars. */
+    fun setMinimized(value: Boolean) {
+        settings.minimized = value
+        _minimized.value = value
     }
 
     fun setFontSize(value: Float) {
@@ -245,7 +230,4 @@ class ReaderModel(app: Application) : AndroidViewModel(app) {
         super.onCleared()
     }
 
-    private companion object {
-        const val WORD_SETTLE_MS = 450L
-    }
 }

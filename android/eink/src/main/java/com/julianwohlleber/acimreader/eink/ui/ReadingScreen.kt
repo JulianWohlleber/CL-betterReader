@@ -30,12 +30,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -43,7 +40,6 @@ import com.julianwohlleber.acimreader.audio.AudioReader
 import com.julianwohlleber.acimreader.data.AcimBook
 import com.julianwohlleber.acimreader.data.BookSpec
 import com.julianwohlleber.acimreader.eink.Keys
-import com.julianwohlleber.acimreader.eink.Marker
 import com.julianwohlleber.acimreader.eink.Panel
 import com.julianwohlleber.acimreader.eink.ReaderModel
 import com.julianwohlleber.acimreader.eink.Screen
@@ -88,8 +84,8 @@ fun ReadingScreen(model: ReaderModel, book: AcimBook, spec: BookSpec) {
     val viewSentenceId by model.viewSentenceId.collectAsStateWithLifecycle()
     val following by model.followingAudio.collectAsStateWithLifecycle()
     val fontSize by model.fontSize.collectAsStateWithLifecycle()
-    val marker by model.marker.collectAsStateWithLifecycle()
-    val pageStarts by model.pageStarts.collectAsStateWithLifecycle()
+    val minimized by model.minimized.collectAsStateWithLifecycle()
+    val spans by model.pageSpans.collectAsStateWithLifecycle()
 
     val measurer = rememberTextMeasurer()
     val paginator = remember { ChapterPaginator() }
@@ -98,26 +94,51 @@ fun ReadingScreen(model: ReaderModel, book: AcimBook, spec: BookSpec) {
     val viewChapterId = book.chapterId(ofSentence = viewSentenceId)
     val audioChapterId = book.chapterId(ofSentence = sentenceId)
 
-    // The page the reader is on, derived from the layout the box published.
-    // Pages are contiguous, so the page holding a sentence is the last one that
-    // starts at or before it.
-    val index = pageStarts.indexOfLast { it <= viewSentenceId }.coerceAtLeast(0)
-    val pageCount = pageStarts.size.coerceAtLeast(1)
+    /**
+     * The page a sentence is read on: the first page that still holds it.
+     *
+     * One rule, used by the counter, by the page buttons and by the box that
+     * draws the text. They used to have one each — "the last page starting at
+     * or before it" against "the first page ending at or after it" — which
+     * agree about every sentence except one that spans a page break, and
+     * disagree about exactly the sentence a page turn lands on. The counter
+     * moved and the text stood still.
+     */
+    fun pageOf(sentence: Int): Int =
+        spans.indexOfFirst { sentence <= it.last }.let { if (it < 0) spans.size - 1 else it }
+            .coerceAtLeast(0)
 
+    val index = pageOf(viewSentenceId)
+    val pageCount = spans.size.coerceAtLeast(1)
+
+    /**
+     * A sentence that lands on page [t] under that rule.
+     *
+     * Its first sentence, unless that one is shared with the page before —
+     * then the page cannot be named by where it begins, and its last sentence
+     * names it instead.
+     */
+    fun anchorOf(t: Int): Int? {
+        val span = spans.getOrNull(t) ?: return null
+        return if (pageOf(span.first) == t) span.first else span.last
+    }
+
+    // Turning back onto the page the voice is on resumes following, rather
+    // than leaving the reader on a page that looks right and has quietly
+    // stopped moving. Nobody should have to press a second control to undo a
+    // page turn.
     val turnBack = {
-        val target = pageStarts.getOrNull(index - 1)
-            ?: book.chapter(viewChapterId - 1)?.firstSentenceId
-        target?.let { model.browsed(it, stillOnTheVoice = false) }
+        val target = anchorOf(index - 1) ?: book.chapter(viewChapterId - 1)?.firstSentenceId
+        target?.let { model.browsed(it, stillOnTheVoice = pageOf(it) == pageOf(sentenceId)) }
         Unit
     }
     val turnOn = {
-        val target = pageStarts.getOrNull(index + 1)
-            ?: book.chapter(viewChapterId + 1)?.firstSentenceId
-        target?.let { model.browsed(it, stillOnTheVoice = false) }
+        val target = anchorOf(index + 1) ?: book.chapter(viewChapterId + 1)?.firstSentenceId
+        target?.let { model.browsed(it, stillOnTheVoice = pageOf(it) == pageOf(sentenceId)) }
         Unit
     }
     val canTurnBack = index > 0 || viewChapterId > 0
-    val canTurnOn = index < pageStarts.size - 1 || viewChapterId < book.chapters.size - 1
+    val canTurnOn = index < spans.size - 1 || viewChapterId < book.chapters.size - 1
 
     // The volume rocker is the page turn on a device like this. Claimed only
     // while the page is the screen on show, so a list or a settings screen in
@@ -137,14 +158,18 @@ fun ReadingScreen(model: ReaderModel, book: AcimBook, spec: BookSpec) {
 
     Column(Modifier.fillMaxSize().background(p.paper)) {
 
-        StatusLine(
-            model = model,
-            title = book.heading(ofSentence = viewSentenceId).ifEmpty { spec.title },
-            following = following,
-            page = index + 1,
-            pages = pageCount,
-        )
-        Rule(strong = true)
+        if (!minimized) {
+            StatusLine(
+                model = model,
+                title = book.heading(ofSentence = viewSentenceId).ifEmpty { spec.title },
+                following = following,
+                page = index + 1,
+                pages = pageCount,
+            )
+            // The boundary says how far into the chapter the page is, in two
+            // stroke weights. It is the rule that was there anyway.
+            ProgressRule((index + 1).toFloat() / pageCount)
+        }
 
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
             // The gutter is reserved whatever the marker setting, so switching
@@ -152,7 +177,10 @@ fun ReadingScreen(model: ReaderModel, book: AcimBook, spec: BookSpec) {
             val gutter = Measure.x(1.5f)
             val textWidth = maxWidth - Measure.margin * 2 - gutter - Measure.unit
             val widthPx = with(density) { textWidth.roundToPx() }
-            val heightPx = with(density) { (maxHeight - Measure.unit * 2).roundToPx() }
+            // Two dp of slack below the last line. Without it a line whose
+            // descender just fits the measurement gets clipped by the box that
+            // draws it, and every page ends in half a row of type.
+            val heightPx = with(density) { (maxHeight - Measure.unit * 2 - 2.dp).roundToPx() }
 
             val style = PaperType.body(fontSize)
             val pages = remember(viewChapterId, widthPx, heightPx, fontSize) {
@@ -161,18 +189,30 @@ fun ReadingScreen(model: ReaderModel, book: AcimBook, spec: BookSpec) {
                 )
             }
             LaunchedEffect(pages) {
-                model.setPageStarts(pages.map { it.firstSentenceId })
+                model.setPageSpans(pages.map { it.firstSentenceId..it.lastSentenceId })
             }
 
-            pages.getOrNull(paginator.pageIndex(viewSentenceId, pages))?.let { page ->
+            // Before the description has travelled out — the first frame of a
+            // chapter — the paginator answers for itself; it holds the same
+            // rule.
+            val shown = if (spans.size == pages.size) index
+            else paginator.pageIndex(viewSentenceId, pages)
+
+            pages.getOrNull(shown)?.let { page ->
                 PageBody(
                     reader = model.reader,
                     model = model,
                     page = page,
                     style = style,
-                    marker = marker,
                     gutter = gutter,
-                    onTapSentence = model::tapped,
+                    // Minimized, the page is the only thing on the screen and
+                    // a tap has to be able to bring the controls back — so it
+                    // does that instead of moving the voice.
+                    onTapSentence = if (minimized) {
+                        { model.setMinimized(false) }
+                    } else {
+                        model::tapped
+                    },
                 )
             }
 
@@ -256,10 +296,17 @@ private fun StatusLine(
 }
 
 /**
- * The text of one page, plus whichever marker is set.
+ * The text of one page, and the bar beside the sentence being read.
  *
- * **This composable watches the reader itself** — the marker moves while
- * nothing else on the screen does, so collecting it here means only the page is
+ * **There is one marker and it is not a setting.** Inverting the sentence and
+ * underlining the word were both built and both offered; the inverted sentence
+ * reads as "selected" over a long period, the word underline moves several
+ * times a second, and neither is worth a choice on a panel where every change
+ * is a refresh. The bar in the gutter rewrites no letter at all, so it is
+ * simply what the reader does.
+ *
+ * **This composable watches the reader itself** — the bar moves while nothing
+ * else on the screen does, so collecting it here means only the page is
  * recomposed for it. On iOS the same thing done wrongly, through an object the
  * view did not observe, cost a working marker; `CLAUDE.md` has the story.
  */
@@ -269,20 +316,18 @@ private fun PageBody(
     model: ReaderModel,
     page: ChapterPaginator.Page,
     style: TextStyle,
-    marker: Marker,
     gutter: Dp,
     onTapSentence: (Int) -> Unit,
 ) {
     val p = paper()
     val sentenceId by reader.currentSentenceId.collectAsStateWithLifecycle()
-    val wordRange by model.wordRange.collectAsStateWithLifecycle()
 
     var layout by remember(page.text) { mutableStateOf<TextLayoutResult?>(null) }
 
     // Every redraw of the page is one partial refresh of the panel. Counted
     // here, where it actually happens, rather than at each of the three places
     // that can cause one.
-    LaunchedEffect(page.index, sentenceId, wordRange, marker) {
+    LaunchedEffect(page.index, sentenceId) {
         if (model.panel.countPartial()) {
             model.panel.beginFlash()
             delay(Panel.FLASH_MS)
@@ -290,21 +335,14 @@ private fun PageBody(
         }
     }
 
-    val marked = remember(page.text, sentenceId, wordRange, marker, p) {
-        mark(page.text, sentenceId, wordRange, marker, p)
-    }
-
     Row(
         Modifier
             .fillMaxSize()
             .padding(horizontal = Measure.margin, vertical = Measure.unit),
     ) {
-        // The margin bar. Drawn beside the text, never over it: no letter is
-        // rewritten when it moves, so what ghosting it leaves stays inside this
-        // strip. If the flash turns out to be intrusive on this panel, this is
-        // the marker to fall back to.
+        // Drawn beside the text, never over it: no letter is rewritten when it
+        // moves, so what ghosting it leaves stays inside this strip.
         Canvas(Modifier.width(gutter).fillMaxHeight()) {
-            if (marker != Marker.MARGIN) return@Canvas
             val result = layout ?: return@Canvas
             val span = page.text.rangeOf(sentenceId) ?: return@Canvas
             val firstLine = result.getLineForOffset(span.first)
@@ -320,7 +358,7 @@ private fun PageBody(
         Spacer(Modifier.width(Measure.unit))
 
         BasicText(
-            text = marked,
+            text = page.text,
             style = style.copy(color = p.ink),
             onTextLayout = { layout = it },
             modifier = Modifier
@@ -333,61 +371,6 @@ private fun PageBody(
                     }
                 },
         )
-    }
-}
-
-/**
- * Where the voice is, in two tones.
- *
- * The phone page says this with four strengths of grey and a translucent
- * orange. Three of those four are grey values and the fourth is colour, so none
- * of it ports. What is left is inversion and rule weight, which is what the
- * three settings use. The sentence coming *next* is simply not marked: there is
- * no third tone to mark it in, and marking two sentences at once would say both
- * were being read.
- */
-private fun mark(
-    source: AnnotatedString,
-    currentSentenceId: Int,
-    wordRange: IntRange?,
-    marker: Marker,
-    p: Paper,
-): AnnotatedString {
-    if (marker == Marker.NONE || marker == Marker.MARGIN) return source
-    val span = source.rangeOf(currentSentenceId) ?: return source
-
-    return buildAnnotatedString {
-        append(source)
-        when (marker) {
-            Marker.SENTENCE ->
-                // Reversed out, not tinted: with two tones there is nothing to
-                // tint with. The metrics are untouched — a heavier cut would
-                // re-break the line and make the paragraph twitch as the marker
-                // travelled, which `CLAUDE.md` records as a rule.
-                addStyle(
-                    SpanStyle(color = p.paper, background = p.ink),
-                    span.first,
-                    span.last,
-                )
-
-            Marker.WORD -> {
-                if (wordRange == null || wordRange.isEmpty()) return@buildAnnotatedString
-                // Word offsets count from the start of the sentence, which is
-                // not the start of this page: a sentence running over a page
-                // break continues here mid-way. Clamped into the part that *is*
-                // on this page rather than dropped, or there would be no marker
-                // at all on exactly those pages.
-                val lower = (span.first + wordRange.first)
-                    .coerceIn(span.first, (span.last - 1).coerceAtLeast(span.first))
-                val upper = maxOf(span.first + wordRange.last + 1, lower + 1)
-                    .coerceAtMost(span.last)
-                if (upper > lower) {
-                    addStyle(SpanStyle(textDecoration = TextDecoration.Underline), lower, upper)
-                }
-            }
-
-            else -> Unit
-        }
     }
 }
 
@@ -413,14 +396,14 @@ private fun BoxWithConstraintsScope.PageEdges(
     Box(
         Modifier
             .align(Alignment.CenterStart)
-            .width(Measure.margin)
+            .width(Measure.edge)
             .fillMaxHeight()
             .tap(canTurnBack, "Eine Seite zurück", turnBack)
     )
     Box(
         Modifier
             .align(Alignment.CenterEnd)
-            .width(Measure.margin)
+            .width(Measure.edge)
             .fillMaxHeight()
             .tap(canTurnOn, "Eine Seite weiter", turnOn)
     )

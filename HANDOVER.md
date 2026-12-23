@@ -196,16 +196,36 @@ been measured against each other.
 Every rule here held, with one correction that came from looking at a
 screenshot rather than from reasoning.
 
-- **The word marker does not run at 30 Hz.** It is debounced to 450 ms, which
-  on the emulator meant the partial-refresh counter took about 40 s of reading
-  to reach 12. Sentence, margin rule, word underline and nothing are all
-  offered; **the margin rule is the default**.
-- **The inverted sentence was the wrong default.** It was tried first, as §5.4
-  of the old plan suggested, and a screenshot settled it: a long *Faust* verse
-  period filled twelve lines with reversed-out text, so the page read as
-  "selected" — the same failure `CLAUDE.md` records for the iOS marker, and the
-  worst possible case for ghosting. A 3 dp rule in the gutter touches no
-  letter. Inversion is still there for anyone who wants it.
+- **There is one marker and it is not a setting.** The inverted sentence and
+  the word underline were both built, both offered, and both removed. The
+  inverted sentence reads as "selected" over a long *Faust* period — twelve
+  lines of reversed-out text, the same failure `CLAUDE.md` records for the iOS
+  marker. The word underline moved several times a second even debounced to
+  450 ms. A 3 dp bar in the gutter rewrites no letter, and on a panel where
+  every change is a refresh it is not worth a choice. The owner's words: all
+  of the marker settings were unnecessary.
+- **The rule under the status line is the progress bar.** Solid through the
+  part of the chapter already behind you, a hairline through the rest — two
+  stroke weights on a line that had to be drawn anyway, so it costs no element
+  and no extra refresh.
+- **"Nur lesen" takes the status line away entirely**, and a tap on the page
+  brings it back. Android's own navigation bar stays: hiding it was built and
+  measured, and the system puts up a grey full-screen notice *every* time the
+  bar goes, not once. On electronic paper that is a mid-grey modal over the
+  page twice a session. Forty-eight dp is the cheaper price.
+- **One rule decides which page a sentence is on.** The counter and the text
+  box each had their own — "the last page starting at or before it" against
+  "the first page ending at or after it". They agree about every sentence
+  except one that spans a page break, which is exactly the sentence a page
+  turn lands on: the counter moved and the text stood still. The view now
+  publishes a *range* per page, not just its first sentence, and everything
+  derives the page from that one rule.
+- **The page-turn zones down the sides are 44 dp, not 18.** 18 dp is 24 px on
+  this panel — five per cent of the width, missed with a thumb every time.
+  They now overlap the outer end of each line of type, and that is the right
+  way round: a page turn is the commonest thing anyone does in a book.
+- **Turning back onto the page the voice is on resumes following.** Before, one
+  page turn stopped it until a second control was pressed.
 - **No grey anywhere.** `Paper` has two colours and no third. Distinctions are
   rule weight, inversion and type weight.
 - **No animation, no swipe, no fling, no ripple, no spinner.** Waiting is said

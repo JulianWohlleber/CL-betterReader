@@ -68,6 +68,13 @@ class ReaderActivity : ComponentActivity() {
         setContent {
             val model: ReaderModel = viewModel()
             keys = model.keys
+
+            // "Nur lesen" takes away this app's line and nothing else. Hiding
+            // Android's navigation bar as well was built and measured: it is
+            // another 48 dp, but the system puts up a grey full-screen notice
+            // ("Viewing full screen") every single time the bar goes, not once
+            // — on electronic paper that is a modal in mid-grey over the page,
+            // twice per reading session. Forty-eight dp is the cheaper price.
             PaperTheme(inverted = false) {
                 CompositionLocalProvider(LocalKeys provides model.keys) {
                     Box(

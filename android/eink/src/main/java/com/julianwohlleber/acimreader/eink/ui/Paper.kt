@@ -146,6 +146,18 @@ object Measure {
 
     /** Minimum tap target. */
     val target = 48.dp
+
+    /**
+     * Width of the page-turn zone down each side of the reading page.
+     *
+     * It was the side margin, 18 dp, which on this panel is 24 px — five per
+     * cent of the width, and missed with a thumb every time. It now overlaps
+     * the outer end of each line of type: a tap there turns the page instead
+     * of sending the voice to that sentence. That is the right way round. A
+     * page turn is the commonest thing anyone does in a book, and nobody aims
+     * at the last two characters of a line to pick a sentence.
+     */
+    val edge = 44.dp
 }
 
 /**
@@ -344,6 +356,35 @@ fun PaperGlyphTap(
         contentAlignment = Alignment.Center,
     ) {
         PaperGlyph(glyph, tint = p.ink, size = size)
+    }
+}
+
+/**
+ * The rule under the status line, carrying how far into the chapter the page is.
+ *
+ * It is the same boundary the page always had, drawn in two weights rather
+ * than two colours: solid through the part already read, a hairline through
+ * the rest. There is no second element to refresh — the line was there anyway,
+ * and it only changes when the page does, which is a full redraw regardless.
+ */
+@Composable
+fun ProgressRule(fraction: Float) {
+    val p = paper()
+    Box(Modifier.fillMaxWidth().height(Measure.ruleStrong)) {
+        // The remainder, thin but never absent: the page still needs its edge.
+        Box(
+            Modifier
+                .align(Alignment.Center)
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(p.ink),
+        )
+        Box(
+            Modifier
+                .fillMaxWidth(fraction.coerceIn(0f, 1f))
+                .height(Measure.ruleStrong)
+                .background(p.ink),
+        )
     }
 }
 
