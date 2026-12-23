@@ -262,22 +262,29 @@ private fun StatusLine(
         Modifier.fillMaxWidth().height(Measure.target + Measure.unit).padding(top = Measure.unit),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Spacer(Modifier.width(Measure.margin))
-        BasicText(
-            title,
-            style = PaperType.title(15f).copy(color = p.ink),
-            maxLines = 1,
-            modifier = Modifier.weight(1f),
-        )
-        Spacer(Modifier.width(Measure.unit))
-
-        // Reserved whether it is drawn or not: a glyph that comes and goes must
-        // not shift the counter beside it.
-        Box(Modifier.width(Measure.target).fillMaxHeight()) {
+        // Where the page is, and — when it is away from the voice — the way
+        // back. The glyph sits inside the title's own slot, which is the one
+        // part of this line that is allowed to be any width: it can appear
+        // without moving anything to the right of it.
+        Row(
+            Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .tap(!following, "Zurück zur Stimme") { model.returnToAudio() },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Spacer(Modifier.width(Measure.margin))
             if (!following) {
-                PaperGlyphTap(Glyph.VOICE, "Zurück zur Stimme") { model.returnToAudio() }
+                PaperGlyph(Glyph.VOICE, tint = p.ink, size = 18.dp)
+                Spacer(Modifier.width(6.dp))
             }
+            BasicText(
+                title,
+                style = PaperType.title(15f).copy(color = p.ink),
+                maxLines = 1,
+            )
         }
+        Spacer(Modifier.width(Measure.unit))
 
         BasicText(
             state,
@@ -285,6 +292,11 @@ private fun StatusLine(
             maxLines = 1,
         )
         Spacer(Modifier.width(Measure.unit))
+
+        // Reading without the line is a thing someone does several times in a
+        // sitting, so it is a button and not a trip through the menu. The menu
+        // still names it, for anyone who meets the app there first.
+        PaperGlyphTap(Glyph.HIDE, "Nur lesen", size = 20.dp) { model.setMinimized(true) }
 
         PaperGlyphTap(
             if (playing) Glyph.PAUSE else Glyph.PLAY,

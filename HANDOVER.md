@@ -208,8 +208,10 @@ screenshot rather than from reasoning.
   part of the chapter already behind you, a hairline through the rest — two
   stroke weights on a line that had to be drawn anyway, so it costs no element
   and no extra refresh.
-- **"Nur lesen" takes the status line away entirely**, and a tap on the page
-  brings it back. Android's own navigation bar stays: hiding it was built and
+- **"Nur lesen" takes the status line away entirely** — 16 lines of type
+  become 18 — and a tap on the page brings it back. It is a button in the
+  status line, not only a menu entry: the first version had it in the menu
+  alone and the owner's first question about it was how to reach it. Android's own navigation bar stays: hiding it was built and
   measured, and the system puts up a grey full-screen notice *every* time the
   bar goes, not once. On electronic paper that is a mid-grey modal over the
   page twice a session. Forty-eight dp is the cheaper price.

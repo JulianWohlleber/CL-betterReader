@@ -243,7 +243,7 @@ fun PaperButton(
  * heavier for this panel without redrawing an asset — and the whole set is six
  * shapes, so there is nothing to gain from a library.
  */
-enum class Glyph { PLAY, PAUSE, PREVIOUS, NEXT, OPEN, CONTENTS, SETTINGS, BACK, FLASH, MENU, VOICE }
+enum class Glyph { PLAY, PAUSE, PREVIOUS, NEXT, OPEN, CONTENTS, SETTINGS, BACK, FLASH, MENU, VOICE, HIDE }
 
 @Composable
 fun PaperGlyph(glyph: Glyph, tint: Color, size: Dp = 26.dp, behind: Color = paper().paper) {
@@ -309,6 +309,13 @@ fun PaperGlyph(glyph: Glyph, tint: Color, size: Dp = 26.dp, behind: Color = pape
             Glyph.MENU -> for (i in 0..2) {
                 val y = 0.24f + i * 0.26f
                 drawRect(tint, Offset(0.14f * w, y * w - s / 2), Size(0.72f * w, s))
+            }
+            // Fold the line away: a chevron pointing at the top edge, with
+            // the edge drawn, so it reads as "up and out of sight" rather
+            // than as one of the page-turn chevrons lying on its side.
+            Glyph.HIDE -> {
+                drawRect(tint, Offset(0.14f * w, 0.18f * w), Size(0.72f * w, s))
+                line(0.22f, 0.76f, 0.50f, 0.46f); line(0.50f, 0.46f, 0.78f, 0.76f)
             }
             // Back to where the voice is: an arrow turning back on itself.
             Glyph.VOICE -> {
