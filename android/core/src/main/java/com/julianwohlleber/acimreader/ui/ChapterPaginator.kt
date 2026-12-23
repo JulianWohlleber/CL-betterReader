@@ -28,8 +28,14 @@ const val SENTENCE_TAG = "acim.sentence"
  * the whole book would take many seconds.
  *
  * Colour is never applied here. The reading position changes many times a
- * second while the page breaks do not, so the pages hold plain text and
- * [MarkedPage] tints a copy of them.
+ * second while the page breaks do not, so the pages hold plain text and each
+ * reader tints a copy of them.
+ *
+ * The text style is passed in rather than taken from a design object, because
+ * the two readers do not share one: the phone sets a grotesque at 19sp on a
+ * warm off-white, the e-ink reader a larger cut in pure black on pure white.
+ * What they do share is that a page is *measured* against the real viewport by
+ * the engine that will draw it, never estimated as lines-per-page.
  */
 class ChapterPaginator {
 
@@ -60,12 +66,13 @@ class ChapterPaginator {
         widthPx: Int,
         heightPx: Int,
         fontSize: Float,
+        style: TextStyle,
     ): List<Page> {
         if (widthPx <= 1 || heightPx <= 1) return emptyList()
         val key = Key(chapterId, widthPx, heightPx, (fontSize * 10).toInt())
         cache[key]?.let { return it }
 
-        val built = layOut(chapterId, book, measurer, widthPx, heightPx, fontSize)
+        val built = layOut(chapterId, book, measurer, widthPx, heightPx, fontSize, style)
         cache[key] = built
         // Geometry rarely changes; keep the cache from growing without bound.
         if (cache.size > 12) {
@@ -93,9 +100,9 @@ class ChapterPaginator {
         widthPx: Int,
         heightPx: Int,
         fontSize: Float,
+        style: TextStyle,
     ): List<Page> {
         val chapter = book.chapter(chapterId) ?: return emptyList()
-        val style = RamsType.body(fontSize)
 
         val full = buildChapter(book, chapter.firstSentenceId, chapter.lastSentenceId, fontSize)
         if (full.isEmpty()) return emptyList()

@@ -98,7 +98,10 @@ fun ReaderScreen(
             val heightPx = with(density) { maxHeight.roundToPx() }
 
             val pages = remember(viewChapterId, widthPx, heightPx, fontSize) {
-                paginator.pages(viewChapterId, book, measurer, widthPx, heightPx, fontSize)
+                paginator.pages(
+                    viewChapterId, book, measurer, widthPx, heightPx, fontSize,
+                    style = RamsType.body(fontSize),
+                )
             }
             val nextChapter = book.chapter(viewChapterId + 1)
             val total = (pages.size + if (nextChapter != null) 1 else 0).coerceAtLeast(1)

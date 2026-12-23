@@ -26,13 +26,14 @@ import java.io.File
 object BookCache {
 
     private const val TAG = "ACIMCache"
-    private const val FORMAT = 1
+    private const val FORMAT = 2
     private const val MAGIC = 0x4143494D   // "ACIM"
 
-    private fun file(context: Context) = File(context.filesDir, "book.bin")
+    private fun file(context: Context, spec: BookSpec) =
+        File(context.filesDir, "book-${spec.id}.bin")
 
-    fun read(context: Context, sourceSize: Long): AcimBook? {
-        val target = file(context)
+    fun read(context: Context, spec: BookSpec, sourceSize: Long): AcimBook? {
+        val target = file(context, spec)
         if (!target.isFile) return null
         return try {
             val started = System.nanoTime()
@@ -53,9 +54,9 @@ object BookCache {
         }
     }
 
-    fun write(context: Context, book: AcimBook, sourceSize: Long) {
-        val target = file(context)
-        val temporary = File(target.parentFile, "book.bin.part")
+    fun write(context: Context, book: AcimBook, spec: BookSpec, sourceSize: Long) {
+        val target = file(context, spec)
+        val temporary = File(target.parentFile, "book-${spec.id}.bin.part")
         try {
             val started = System.nanoTime()
             DataOutputStream(temporary.outputStream().buffered(1 shl 16)).use { output ->

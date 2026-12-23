@@ -228,3 +228,148 @@ of following, and the scroll nobody asked for undid the one that had just
 happened. A settled page that is already the page the view position implies is
 no longer treated as a browse. The same change stopped the voice yanking a page
 back out from under a finger already moving it.
+
+## 8. Choosing an engine for the Mudita Kompakt, December 2026
+
+The Kompakt is a 4 × Cortex-A53 phone and it is not attached to this machine.
+Everything in §1–§7 was measured on a Nokia G22 with a cable. This section is
+how the engine was chosen anyway, and how far the choice can be trusted.
+
+### 8.1 sherpa-onnx 1.13.8 has an Android AAR, and it has espeak-ng
+
+This was the open question, and it had never been looked at. It is published:
+`sherpa-onnx-1.13.8.aar`, 48 MB, with `jni/arm64-v8a`, `armeabi-v7a`, `x86` and
+`x86_64`. The evidence that the phonemiser is in it, rather than the version
+number implying it:
+
+```
+$ strings jni/arm64-v8a/libsherpa-onnx-jni.so | grep -i espeak
+CallPhonemizeEspeak
+ESPEAK_DATA_PATH
+Failed to initialize espeak-ng with data dir: %s
+```
+
+`javap` on `classes.jar` confirms `OfflineTtsVitsModelConfig` carries
+`getDataDir`/`setDataDir`, and that `OfflineTtsSupertonicModelConfig` and
+`OfflineTtsKokoroModelConfig` are both present. So 1.13.8 is strictly better
+than the 2.0.2 the phone build pinned: everything 2.0.2 could do, plus Piper.
+
+**A regression trap this opened.** Under 2.0.2 the Kokoro config needed no
+`dataDir`. Under 1.13.8 it does: without one, Kokoro returns zero samples with
+model, voices, tokens and lexicon all present and no error. With
+`--kokoro-data-dir` pointing at `espeak-ng-data` it synthesises normally. The
+fix is in `ModelSpec.Kokoro`; the trap is that moving *back* a major version
+broke a model that had been working.
+
+### 8.2 The efficiency cores of an M1 are a usable stand-in for a cheap phone
+
+The performance cores are not. Kokoro at 4 threads: 0.70 on the Mac's P-cores
+against 3.88 measured on the G22 — 5.4× out, which is worse than no number.
+
+Run the identical binary through `taskpolicy -b`, so it lands on the two
+Icestorm efficiency cores, and Kokoro at 2 threads gives **3.94 against the
+G22's measured 3.77** — within 5 %. On the same cores Supertonic gives 0.302
+against the G22's measured 0.48, i.e. 1.6× optimistic.
+
+Two anchors, one tight and one loose: the stand-in is good for comparing
+engines against each other and rough for predicting a phone. That spread is the
+error bar on everything below.
+
+### 8.3 Engine against engine, same binary, same ladder, matched threads
+
+The ladder is `BenchmarkActivity`'s: 4, 8, 12, 16, 20 and 26 words. Totals,
+synthesis time over audio duration, driven by the prebuilt `sherpa-onnx-offline-tts`
+CLI from release v1.13.8 (the Python wheel was abandoned — it has no
+`generate_with_config`, so Supertonic's `num_steps` could not be set to the 4
+the Android build uses).
+
+| engine | Mac P, 1 thr | 2 thr | 4 thr | **M1 E-cores, 2 thr** | worst sentence, E |
+|---|---|---|---|---|---|
+| Supertonic int8 | 0.093 | 0.055 | 0.038 | **0.302** | 0.458 |
+| piper de_DE-thorsten-low | 0.082 | 0.044 | 0.029 | **0.231** | 0.337 |
+| piper de_DE-thorsten-medium | 0.100 | 0.059 | 0.039 | **0.308** | 0.373 |
+| piper en_US-amy-low | 0.071 | 0.042 | 0.027 | **0.235** | 0.276 |
+| piper en_US-lessac-medium | 0.102 | 0.062 | 0.040 | **0.338** | 0.407 |
+| piper de_DE-dii-high | 0.105 | 0.060 | 0.040 | — | — |
+| piper de_DE-thorsten-high | 0.735 | 0.387 | 0.218 | — | — |
+| Kokoro-82M int8 | — | 0.781 | 0.702 | **3.940** | — |
+
+**The number the decision rests on:** at matched thread counts, on two
+different microarchitectures, Piper *medium* runs at **1.02–1.07×** Supertonic's
+RTF and Piper *low* at **0.75–0.80×**. Piper costs no speed, and it speaks
+German, which Supertonic cannot. Kokoro is out on both counts, again.
+
+`de_DE-thorsten-high` — the voice the iOS build ships — is **7× slower than
+medium**. It must not be carried over to this phone.
+
+**Carried to the Kompakt.** Piper medium on the G22, scaling by the two anchors
+above: ≈ 0.30–0.49. Scaling again for 4 × A53 at 2.0 GHz against 2 × A75 +
+6 × A55 at 1.61 GHz: an expected **0.4–0.8 mean**. The first leg is two
+measurements; the second leg is arithmetic. It is not a measurement and it is
+not treated as one — which is why the self-test screen exists.
+
+### 8.4 Sound quality, measured
+
+By `CLAUDE.md`'s three-fact test for a vocoder artefact. DC offset relative to
+peak, one sentence each:
+
+| voice | DC offset | energy at Fs/5 |
+|---|---|---|
+| de_DE-thorsten-medium | +0.06 % | +7.9 dB |
+| en_US-lessac-medium | −0.00 % | +7.2 dB |
+| de_DE-thorsten-low | −0.01 % | +1.8 dB |
+| en_US-amy-low | −0.00 % | −1.7 dB |
+| Supertonic | −0.26 % | — |
+| *Kokoro, for comparison* | *2–3 %* | — |
+
+The 2–3 % Kokoro figure is what `ClipCleanup` exists to remove. Piper is two
+orders of magnitude below it and needs no filtering. The energy at Fs/5 differs
+per voice rather than sitting at a constant, so it is speech and not a
+resampler tone.
+
+Piper medium is 22.05 kHz, low is 16 kHz. **Every piper model is 63 MB whatever
+its tier** — low buys speed, not size.
+
+### 8.5 The espeak tables
+
+The 1.8 MB trimmed `espeak-ng-data` the iOS target already ships was tested
+against both the German and the English piper voices and works. One shared copy
+serves all four voices, against ~18 MB per voice for the full tables: ~64 MB
+saved in the APK.
+
+### 8.6 What ran on an emulator, and what that proves
+
+An AVD at the Kompakt's geometry — 480 × 800, 213 dpi, 2 GB RAM, `arm64-v8a`
+system image, so the target ABI runs natively on Apple silicon rather than
+through translation. It proves the *path*, never the speed.
+
+```
+sdkmanager "system-images;android-35;default;arm64-v8a"
+avdmanager create avd -n kompakt -k "system-images;android-35;default;arm64-v8a" -d pixel
+# then in ~/.android/avd/kompakt.avd/config.ini:
+#   hw.lcd.width = 480 / hw.lcd.height = 800 / hw.lcd.density = 213
+#   hw.ramSize = 2048 / hw.keyboard = yes
+emulator -avd kompakt -no-window -gpu swiftshader_indirect
+```
+
+- *Faust I*: 28 chapters, 3 920 sentences, json 132 ms + split 68 ms. Voice
+  extracted in 332 ms. `Thorsten (Deutsch) ready in 491 ms, sampleRate=22050
+  speakers=1 threads=4`. **German synthesis works**, which is the thing 2.0.2
+  could not do.
+- *A Course in Miracles*: 32 chapters, 18 495 sentences — matches §4 exactly.
+  `Lessac (English) ready in 537 ms`.
+- Seven sentences of each streamed with `underruns=0` throughout.
+- Four threads, not two: `threadCount()` used to be
+  `max(2, min(4, cores - 2))`, which gives 4 on the G22's eight cores but only
+  **2** on a four-core A53 phone. It is now `max(1, min(4, cores))`. The G22
+  number is unchanged; the Kompakt gets twice the threads it would have had.
+- The partial-refresh counter reached its interval of 12 after about 40 s of
+  reading with the word marker on, and the black frame fired. The 450 ms
+  debounce on the word marker is doing its job.
+
+### 8.7 One thing in this build that is reasoned, not measured
+
+The ghosting policy: a full-screen black frame every 12 partial refreshes.
+Nobody has watched this screen ghost. The interval is a guess with a dial next
+to it in the settings, and `Panel.kt` says so in its own header. Everything else
+in this section is a number from a measurement; that one is not.

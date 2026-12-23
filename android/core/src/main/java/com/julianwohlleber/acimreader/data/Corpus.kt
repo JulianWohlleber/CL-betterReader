@@ -50,7 +50,6 @@ private data class CorpusFile(
 object Corpus {
 
     private const val TAG = "ACIMCorpus"
-    private const val ASSET = "acim.json"
 
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -65,29 +64,32 @@ object Corpus {
      * the ids only have to be consistent within one platform, because a
      * sentence id is only ever compared against another id from the same parse.
      */
-    fun load(context: Context): AcimBook {
+    fun load(context: Context, spec: BookSpec = Shelf.ACIM): AcimBook {
         // The corpus never changes between launches, so its size identifies it.
-        val size = runCatching { context.assets.openFd(ASSET).length }.getOrDefault(-1L)
-        BookCache.read(context, size)?.let { return it }
-        val book = parse(context)
-        BookCache.write(context, book, size)
+        val size = runCatching { context.assets.openFd(spec.asset).length }.getOrDefault(-1L)
+        BookCache.read(context, spec, size)?.let { return it }
+        val book = parse(context, spec)
+        BookCache.write(context, book, spec, size)
         return book
     }
 
     @OptIn(ExperimentalSerializationApi::class)
-    private fun parse(context: Context): AcimBook {
+    private fun parse(context: Context, spec: BookSpec): AcimBook {
         val started = System.nanoTime()
         // Decoded straight from the asset stream rather than through a String:
         // the file is 2.5 MB, and materialising it costs a UTF-8 decode and a
         // second copy of the whole book before parsing even begins.
-        val file = context.assets.open(ASSET).use { json.decodeFromStream<CorpusFile>(it) }
+        val file = context.assets.open(spec.asset).use { json.decodeFromStream<CorpusFile>(it) }
         val parsed = System.nanoTime()
 
         // One iterator for the whole book. Constructing a BreakIterator loads
         // ICU's sentence-break rules, which is far more expensive than running
         // them: building a fresh one for each of the 2572 paragraphs was most
         // of the eight seconds the first version took to open the book.
-        val breaker = BreakIterator.getSentenceInstance(Locale.US)
+        // The book's own locale, not the device's and not US English: ICU's
+        // rules differ by language, and a boundary in the wrong place moves the
+        // audio position with it.
+        val breaker = BreakIterator.getSentenceInstance(spec.locale)
 
         val sentences = ArrayList<Sentence>(20_000)
         val paragraphs = ArrayList<Paragraph>(3_000)

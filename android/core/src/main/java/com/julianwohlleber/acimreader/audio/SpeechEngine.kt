@@ -86,8 +86,15 @@ class SpeechEngine(
             ClipCleanup.apply(audio.samples, audio.sampleRate.toDouble())
         } else {
             // Only the int8 Kokoro vocoder carries the 4800 Hz tone and the DC
-            // offset. Measured on this phone's output, the piper model has
-            // neither, and filtering a clean signal only costs a pass over it.
+            // offset, and filtering a clean signal only costs a pass over it.
+            // Measured on one sentence from each shipped model: DC offset
+            // relative to peak is +0.06 % for piper de_DE-thorsten-medium,
+            // -0.00 % for en_US-lessac-medium and 0.00 % for both low-tier
+            // voices, against the 2-3 % that ClipCleanup exists for. There is
+            // no fraction-of-sample-rate tone either: the energy at
+            // sampleRate/5 differs from voice to voice (+7.9, +7.2, +1.8,
+            // -1.7 dB), which by the three-fact test in CLAUDE.md makes it
+            // speech, not an artefact of the vocoder.
             audio.samples
         }
         return Clip(samples, audio.sampleRate)
@@ -102,12 +109,25 @@ class SpeechEngine(
         private const val TAG = "ACIMEngine"
 
         /**
-         * Two fast cores and six slow ones on this phone. Measured on it, more
-         * than four threads makes synthesis no faster — and for Kokoro slightly
-         * slower, because the graph ends up waiting on the little cores.
+         * How many threads the engine gets.
+         *
+         * Measured on the Nokia G22 (two Cortex-A75, six A55), more than four
+         * makes synthesis no faster and for Kokoro slightly slower, because the
+         * graph ends up waiting on the little cores. Four is the cap for that
+         * reason.
+         *
+         * It used to subtract two for the little cores, which on a phone with
+         * *only* four cores — the Mudita Kompakt's four A53s — left two threads
+         * on a machine where all four are the same and none is a straggler. The
+         * cap stays; the subtraction is gone. On the G22 this is the same
+         * number as before.
+         *
+         * Which count actually wins on a given device is a measurement, not a
+         * formula: the e-ink build's self-test runs the ladder at 1, 2 and 4 so
+         * the answer can be read off the screen.
          */
         fun threadCount(): Int =
-            max(2, min(4, Runtime.getRuntime().availableProcessors() - 2))
+            max(1, min(4, Runtime.getRuntime().availableProcessors()))
 
         /**
          * What the voice is given, which is not quite what the page shows.

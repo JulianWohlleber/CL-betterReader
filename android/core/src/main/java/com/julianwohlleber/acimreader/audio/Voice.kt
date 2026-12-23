@@ -37,17 +37,22 @@ enum class Voice(
     fun speakerId(spec: ModelSpec): Int = when (spec) {
         ModelSpec.Kokoro -> kokoroId
         ModelSpec.Supertonic -> supertonicId
+        // One piper model is one speaker, so the voice *is* the model and
+        // there is no id to choose. The e-ink reader picks a model by the
+        // language of the book instead; see ModelSpec.Piper.
+        else -> 0
     }
 
     /** The model's own name for the voice, shown as the technical subtitle. */
     fun modelName(spec: ModelSpec): String = when (spec) {
         ModelSpec.Kokoro -> kokoroName
         ModelSpec.Supertonic -> "style $supertonicId"
+        else -> spec.label
     }
 
     fun paceCorrection(spec: ModelSpec): Float = when (spec) {
         ModelSpec.Kokoro -> kokoroPace
-        ModelSpec.Supertonic -> 1.0f
+        else -> 1.0f
     }
 
     companion object {

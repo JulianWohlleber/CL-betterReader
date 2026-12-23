@@ -45,7 +45,8 @@ object VoiceAssets {
 
         val complete = dir.isDirectory &&
             stamp.takeIf { it.isFile }?.readText() == version &&
-            spec.files.all { File(dir, it).length() > 0 }
+            spec.files.all { File(dir, it).length() > 0 } &&
+            (spec.phonemeTables == null || File(dir, "espeak-ng-data/phontab").length() > 0)
 
         if (complete) return dir
 
@@ -66,6 +67,13 @@ object VoiceAssets {
             onProgress(done.toFloat() / total)
         }
 
+        // The phoneme tables, for the models that need a frontend. One shared
+        // copy in the assets, one per-model copy here — 1.8 MB, which is not
+        // worth a second extraction path to avoid.
+        spec.phonemeTables?.let { source ->
+            copyAssetTree(context, source, File(dir, "espeak-ng-data"))
+        }
+
         stamp.writeText(version)
         onProgress(1f)
         Log.i(TAG, "extracted in ${(System.nanoTime() - started) / 1_000_000} ms")
@@ -75,6 +83,25 @@ object VoiceAssets {
     private fun assetLength(context: Context, spec: ModelSpec, name: String): Long =
         runCatching { context.assets.openFd("${spec.directory}/$name").length }
             .getOrDefault(1L shl 20)
+
+    /**
+     * Copy a whole asset folder, recursively.
+     *
+     * `AssetManager.list` cannot tell a file from a folder: it returns an empty
+     * array for a file, and also for an empty folder. espeak-ng's tables have
+     * no empty folders, so an empty listing is treated as a file — try the
+     * copy and let it fail loudly if it is not.
+     */
+    private fun copyAssetTree(context: Context, source: String, target: File) {
+        val children = runCatching { context.assets.list(source) }.getOrNull().orEmpty()
+        if (children.isEmpty()) {
+            target.parentFile?.mkdirs()
+            copyAsset(context, source, target)
+            return
+        }
+        target.mkdirs()
+        for (child in children) copyAssetTree(context, "$source/$child", File(target, child))
+    }
 
     private fun copyAsset(
         context: Context,

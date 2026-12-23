@@ -55,8 +55,14 @@ android {
 }
 
 dependencies {
-    // Fetched by android/tools/fetch-libs.sh; not in the repository (50 MB).
-    implementation(files("libs/sherpa-onnx-2.0.2.aar"))
+    // The corpus, the audio path and the voices.
+    implementation(project(":core"))
+
+    // The speech engine. :core compiles against it (compileOnly, because a
+    // library module may not bundle a local .aar) and each application module
+    // packages it. Fetched by android/tools/fetch-libs.sh; not in the
+    // repository (48 MB).
+    implementation(files(rootProject.file("core/libs/sherpa-onnx-1.13.8.aar")))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)

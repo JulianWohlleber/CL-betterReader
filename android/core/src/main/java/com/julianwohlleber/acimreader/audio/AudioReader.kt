@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.util.Log
 import com.julianwohlleber.acimreader.data.AcimBook
+import com.julianwohlleber.acimreader.data.BookSpec
+import com.julianwohlleber.acimreader.data.Shelf
 import com.julianwohlleber.acimreader.data.VoiceAssets
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -114,6 +116,13 @@ class AudioReader(context: Context) {
     private var engineJob: Deferred<SpeechEngine>? = null
     private var book: AcimBook? = null
 
+    /**
+     * Which book is open. The reading position is kept per book — a shelf with
+     * one shared position would drop you into the middle of Faust because you
+     * were there in the Course.
+     */
+    private var spec: BookSpec = Shelf.ACIM
+
     /** Voice and speed belong in the key, as does the model. */
     private data class ClipKey(
         val sentenceId: Int,
@@ -143,7 +152,6 @@ class AudioReader(context: Context) {
     private var ticker: Job? = null
 
     init {
-        _currentSentenceId.value = prefs.getInt(KEY_POSITION, 0)
         player.onClipStarted = { id -> scope.launch { clipStarted(id) } }
         player.onDrained = { scope.launch { drained() } }
     }
@@ -156,10 +164,24 @@ class AudioReader(context: Context) {
      */
     val underrunCount: Int get() = player.underrunCount
 
-    fun attach(book: AcimBook) {
+    /**
+     * Open a book.
+     *
+     * [model] is passed in rather than chosen here because which voice can read
+     * which book is a property of the book's language, and the shelf knows it:
+     * a German book read by an English-only model is the failure this whole
+     * version exists to remove. Setting it here, before the engine is built,
+     * avoids the release-and-reload that [setModel] has to do.
+     */
+    fun attach(book: AcimBook, spec: BookSpec = Shelf.ACIM, model: ModelSpec? = null) {
         this.book = book
-        _currentSentenceId.value =
-            _currentSentenceId.value.coerceIn(0, (book.sentenceCount - 1).coerceAtLeast(0))
+        this.spec = spec
+        if (model != null && model != _model.value) {
+            _model.value = model
+            prefs.edit().putString(KEY_MODEL, model.key).apply()
+        }
+        _currentSentenceId.value = prefs.getInt(positionKey(), 0)
+            .coerceIn(0, (book.sentenceCount - 1).coerceAtLeast(0))
         nextToEnqueue = _currentSentenceId.value
 
         val missing = VoiceAssets.missing(app, _model.value)
@@ -551,9 +573,14 @@ class AudioReader(context: Context) {
 
     // MARK: - Housekeeping
 
+    private fun positionKey() = "$KEY_POSITION.${spec.id}"
+
     private fun persistPosition() {
-        prefs.edit().putInt(KEY_POSITION, _currentSentenceId.value).apply()
+        prefs.edit().putInt(positionKey(), _currentSentenceId.value).apply()
     }
+
+    /** Where the reader left this book, without opening it. */
+    fun savedPosition(of: BookSpec): Int = prefs.getInt("$KEY_POSITION.${of.id}", 0)
 
     /** Speak a short line in a voice so it can be auditioned before choosing. */
     fun preview(voice: Voice) {

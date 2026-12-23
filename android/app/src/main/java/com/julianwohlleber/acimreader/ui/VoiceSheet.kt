@@ -136,7 +136,9 @@ fun VoiceSheet(
             )
 
             Section("The engine")
-            for (option in ModelSpec.all) {
+            // Only the two whose weights are in this APK. ModelSpec.all also
+            // carries the piper voices, which ship with the e-ink reader.
+            for (option in listOf(ModelSpec.Supertonic, ModelSpec.Kokoro)) {
                 PanelRow(selected = option == model, onClick = { reader.setModel(option) }) {
                     Row(
                         Modifier
@@ -160,6 +162,12 @@ fun VoiceSheet(
                                     ModelSpec.Kokoro ->
                                         "The warmer voice, but 3.8× real time on this phone: " +
                                             "it will stop between sentences"
+                                    // The piper voices exist in ModelSpec since
+                                    // the engine moved to 1.13.8, but their
+                                    // weights ship with the e-ink reader, not
+                                    // with this one; `models` below keeps them
+                                    // off this list.
+                                    else -> option.label
                                 },
                                 style = RamsType.body(12f).copy(color = t.label),
                             )

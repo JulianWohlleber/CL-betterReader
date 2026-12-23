@@ -17,7 +17,7 @@ Three things, in three states.
 |---|---|---|
 | **iOS** | SwiftUI reader, Kokoro-82M + Piper through sherpa-onnx. `ACIMAudio/` | **Works.** Installed on the owner's iPhone, last from `00b1cbc`. |
 | **Android (phone)** | Compose reader, Supertonic through sherpa-onnx. `android/` | **Worked in November** on a Nokia G22. Not rebuilt since; no phone attached to this machine now. |
-| **Android (e-ink)** | A build for the Mudita Kompakt. | **Not started.** Specified in §5. |
+| **Android (e-ink)** | A build for the Mudita Kompakt. `android/eink/` | **Built, not yet on the device.** APK ready to sideload; runs end to end on an emulator at the Kompakt's geometry. §5. |
 
 `web/index.html` is an early browser prototype from before the iOS app. It is
 dead: nothing reads it, nothing builds it. Kept only because it is where the
@@ -83,14 +83,19 @@ merge itself is the owner's to press, as is every merge in this repository.
 
 ## 4. What is not in the repository
 
-Two large things are fetched rather than committed, and a clone does not build
-without them.
+The models and the speech library are fetched rather than committed, and a
+clone does not build without them.
 
 ```
-./Tools/fetch-voices.sh              # iOS: Kokoro ~126 MB, two Piper voices ~80 MB each, espeak tables
-cd android && ./tools/fetch-libs.sh  # Android: the sherpa-onnx AAR, ~50 MB
-cd android && ./tools/fetch-voice.sh # Android: Supertonic, 92 MB
+./Tools/fetch-voices.sh                    # iOS: Kokoro ~126 MB, two piper voices ~80 MB each, espeak tables
+cd android && ./tools/fetch-libs.sh        # the sherpa-onnx 1.13.8 AAR, 48 MB → android/core/libs/
+cd android && ./tools/fetch-voice.sh       # Supertonic, 92 MB, for :app
+cd android && ./tools/fetch-eink-voices.sh # four piper voices, 63 MB each, for :eink
 ```
+
+`android/eink/` also needs `acim.json`, `faust.json` and `espeak-ng-data` from
+`ACIMAudio/Resources/`, which `Tools/fetch-voices.sh` provides and the Gradle
+build copies in itself.
 
 Also absent from this machine as of today: **a JDK**. `java -version` fails,
 though `openjdk`, `openjdk@17` and `openjdk@21` are installed under Homebrew
@@ -102,13 +107,19 @@ The Android SDK is at `~/Library/Android/sdk` with platform 35 and build-tools
 34/35. There is **no NDK**, which is fine: nothing here compiles native code,
 the AAR ships its own `.so` files.
 
-## 5. The next piece of work: a Mudita Kompakt build
+## 5. The Mudita Kompakt build
 
-The owner's ask, in his words: an Android version for the Mudita Kompakt, built
-specifically for an e-ink screen — no swipes, no animations, clearly structured
-screens, **no grey-scale: black and white only**, using stroke weights and
-similar to separate things. Delivered as an APK he can sideload. Processing
-speed must be sufficient *and* the voice must stay good and the sound clean.
+Built in December 2026. The owner's ask, in his words: an Android version for
+the Mudita Kompakt, built specifically for an e-ink screen — no swipes, no
+animations, clearly structured screens, **no grey-scale: black and white
+only**, using stroke weights and similar to separate things. Delivered as an
+APK he can sideload. Processing speed must be sufficient *and* the voice must
+stay good and the sound clean.
+
+**What to do with it:** sideload it, open Einstellungen → Selbsttest, press
+Messen, and read the RTF off the screen. That number is the one thing about
+this build that could not be measured here. §5.3 says what to expect and what
+to do if it is worse.
 
 ### 5.1 The hardware
 
@@ -118,8 +129,8 @@ speed must be sufficient *and* the voice must stay good and the sound clean.
 | Chipset | MediaTek MT6761V/WBA — Helio A22, **4 × Cortex-A53** |
 | OS | MuditaOS K, de-Googled; one review says the base is Android 12 — **unconfirmed** |
 
-Sources: the Mudita store listing and a Techaeris review. Treat the Android
-version and the ABI list as unknown until read off the device:
+Sources: the Mudita store listing and a Techaeris review. The Android version
+and the ABI list are still unread off the device:
 
 ```
 adb shell getprop ro.build.version.release
@@ -127,96 +138,121 @@ adb shell getprop ro.product.cpu.abilist
 adb shell getprop ro.sf.lcd_density
 ```
 
-The ABI matters: if the system is 32-bit only, the AAR must carry
-`armeabi-v7a`. Ship both ABIs rather than guess.
+Because the ABI is unknown the APK carries **both** `arm64-v8a` and
+`armeabi-v7a`, and `minSdk` is 26. The self-test screen prints the device's own
+answers to all three, so the first run settles them.
 
-### 5.2 The engine problem, which is the real work
+### 5.2 The engine: piper through sherpa-onnx 1.13.8
 
-This is where the existing measurements earn their keep. Read
-[`android/BENCHMARK.md`](android/BENCHMARK.md) in full before choosing
-anything. The short form:
+The open question was whether a sherpa-onnx **1.x** Android AAR exists at all,
+since 1.x still carries the espeak-ng phonemiser and 2.x does not. It does —
+48 MB, four ABIs, `CallPhonemizeEspeak` in the `.so`. That decided the build.
 
-- **Kokoro-82M int8 is out.** On a Nokia G22 (Unisoc T606: 2 × A75 + 6 × A55)
-  it synthesises at **RTF 3.8** — a median sentence takes sixteen seconds to
-  make and four and a half to say — and more threads do not help, because the
-  limit is memory bandwidth in the int8 kernels. No look-ahead depth fixes
-  RTF > 1: the deficit grows without bound. The Kompakt's A22 is *weaker* than
-  the G22, so this is settled.
-- **Supertonic int8 streams, at RTF 0.48 on the G22** — but that number is from
-  a chip with two A75 cores. Four A53s at 2.0 GHz with single-channel memory
-  should be expected to land somewhere around **0.7–1.2**, which is on the
-  wrong side of the line to assume. *This is an estimate, not a measurement.*
-- **Supertonic is English-only**, and the shipped library includes *Faust I*,
-  which is German. So Supertonic alone does not cover the books this reader has.
+| | |
+|---|---|
+| Library | sherpa-onnx **1.13.8** (was 2.0.2 on the phone build) |
+| English | `en_US-lessac-medium`, and `en_US-amy-low` as the fast tier |
+| German | `de_DE-thorsten-medium`, and `de_DE-thorsten-low` as the fast tier |
+| Phonemes | one shared trimmed `espeak-ng-data`, 1.8 MB |
 
-That last point is the one the November build never had to face, and it reopens
-the engine question:
+**Why piper and not Supertonic**, as a number rather than an argument: on the
+same binary, the same sentence ladder and matched thread counts, across two
+microarchitectures, piper *medium* runs at **1.02–1.07×** Supertonic's RTF and
+piper *low* at **0.75–0.80×**. Piper therefore costs no speed, and unlike
+Supertonic it speaks German, which *Faust I* requires. Kokoro remains out: it
+measures RTF 3.94 on the stand-in cores against 3.77 measured on the real
+Nokia G22 — the one cross-check that makes the stand-in trustworthy.
+`de_DE-thorsten-high`, the voice iOS ships, is 7× slower than medium and is
+deliberately not carried over. Full tables, method and error bars:
+[`android/BENCHMARK.md`](android/BENCHMARK.md) §8.
 
-- **sherpa-onnx 2.x has no phonemiser.** It converts text to tokens from a
-  lexicon or not at all, which is why every `vits-piper-*` voice returns zero
-  samples under it. The Android build pinned **2.0.2** and therefore could not
-  use Piper at all.
-- **The iOS build pins 1.13.8 on purpose**, which still has the espeak-ng
-  frontend — and that is exactly how it speaks German. So the unexplored lever
-  is an Android build on **sherpa-onnx 1.x with `espeak-ng-data`**, which opens
-  up the Piper voices: `de_DE-thorsten`, `de_DE-dii`, and the English `low` and
-  `medium` models, which are far lighter than either Kokoro or Supertonic and
-  should comfortably outrun real time on an A53.
+Two traps found on the way back to 1.x, both now fixed in the code: Kokoro
+needs a `dataDir` under 1.x that it did not need under 2.x, or it silently
+returns zero samples; and `threadCount()` was
+`max(2, min(4, cores - 2))`, which gives 4 on the G22's eight cores but **2**
+on a four-core A53 — it is now `max(1, min(4, cores))`.
 
-Verify that a 1.x Android AAR is actually published before committing to it —
-that was not checked. If it is, the likely answer is Piper for both languages,
-with Supertonic kept for English if it measures better.
+### 5.3 What is measured, and what is not
 
-### 5.3 Measuring it without the device
+Measured, on an arm64 emulator at the Kompakt's geometry: both books parse,
+both voices load (≈ 0.5 s), German and English synthesis both run,
+`underruns=0` across every run, the self-test screen works end to end. That
+proves the path. **It says nothing about speed** — the host is an M1.
 
-No phone is attached to this machine, and the owner sideloads the APK himself.
-So the usual loop — build, install, `adb logcat` — is not available for the
-target.
+Not measured: the Kompakt's own RTF. Scaling the two measured anchors to
+4 × A53 at 2.0 GHz gives an expected **0.4–0.8 mean**, which should stream, but
+the last leg of that is arithmetic, not a measurement, and it is not treated as
+one. This is exactly why the self-test is in the app: on this phone there is no
+cable and no logcat, so the device must report its own number.
 
-Two things make this tractable, and both already exist in some form:
+If the self-test says the worst sentence is near or above 1.0, the ladder in
+order: switch the voice to the **leicht** tier in Einstellungen (0.75× the
+work), and if that is still short, the remaining lever is a smaller piper
+model — not a different engine, because the three serious engines have all now
+been measured against each other.
 
-- `BenchmarkActivity` and `PlaybackCheckActivity` print RTF per sentence length
-  and `AudioTrack.getUnderrunCount()` to logcat. **Add a plain self-test screen
-  inside the app** that runs the same measurement and shows the numbers on the
-  e-ink screen, so the owner can read them off without a cable. On this device
-  that is not a nicety; it is the only channel.
-- `underruns=0` across a run is the hardware's own statement that the reading
-  was gapless. Do not settle "does it stutter" by listening.
+### 5.4 What e-ink changed, and what it cost
 
-If the speed turns out to be marginal, say so plainly with the number rather
-than shipping something that falls behind.
+Every rule here held, with one correction that came from looking at a
+screenshot rather than from reasoning.
 
-### 5.4 What e-ink actually changes
+- **The word marker does not run at 30 Hz.** It is debounced to 450 ms, which
+  on the emulator meant the partial-refresh counter took about 40 s of reading
+  to reach 12. Sentence, margin rule, word underline and nothing are all
+  offered; **the margin rule is the default**.
+- **The inverted sentence was the wrong default.** It was tried first, as §5.4
+  of the old plan suggested, and a screenshot settled it: a long *Faust* verse
+  period filled twelve lines with reversed-out text, so the page read as
+  "selected" — the same failure `CLAUDE.md` records for the iOS marker, and the
+  worst possible case for ghosting. A 3 dp rule in the gutter touches no
+  letter. Inversion is still there for anyone who wants it.
+- **No grey anywhere.** `Paper` has two colours and no third. Distinctions are
+  rule weight, inversion and type weight.
+- **No animation, no swipe, no fling, no ripple, no spinner.** Waiting is said
+  in words. The window theme sets `windowAnimationStyle` to null.
+- **Glyphs are drawn, not imported**, on a `Canvas` with explicit stroke
+  weights, because an imported vector's hairlines smear.
+- **The browse/follow state machine was not ported**, as §5.4 of the plan
+  advised. Without swipes it was not needed: the page index falls out of the
+  paginator, and "Zurück zur Stimme" appears only when the two differ.
+- **The volume rocker turns pages**, through a global key stack in `Keys.kt`
+  where only the frontmost screen is offered a key — the house rule about
+  foreground elements owning the keyboard, applied generically rather than per
+  screen.
+- **Ghosting is the one thing here that is reasoned, not measured.** A
+  full-screen black frame every 12 partial refreshes, with the interval on a
+  dial in the settings and a "Jetzt auffrischen" button in the self-test.
+  Nobody has watched this screen ghost. `Panel.kt` says so in its own header.
 
-Not a theme. These are different constraints, and two of them bite hard.
+### 5.5 Where it lives
 
-- **The word marker at 30 Hz is wrong here.** The iOS reader republishes the
-  marker thirty times a second. On e-ink every move is a partial refresh, and
-  continuous partial refreshes build up ghosting. Mark the **sentence** by
-  default — it changes every few seconds — and treat a word-level marker as an
-  option, drawn as a thin underline so the dirty rectangle stays small. Plan a
-  full refresh every N partial ones to clear the ghosting.
-- **No grey-scale means the four strengths cannot be ported.** The iOS page
-  carries body grey, a leaning mid-tone, full ink and a translucent orange
-  band. On black and white, inversion (white type in a black box) and rule
-  weight are what is left. The current sentence as an inverted block is the
-  obvious first thing to try, with a margin rule as the quieter alternative.
-- **No animation.** No `AnimatedVisibility`, no crossfade, no pager fling, and
-  turn the ripple off (`LocalIndication`). A page change is a state swap and
-  one redraw.
-- **No swipes.** The volume rocker is the natural page turn on a device like
-  this; large explicit tap zones are the fallback. Note that the whole
-  browse-versus-follow state machine, and the Compose pager bug that cost a day
-  in November, both came from swipe handling — without swipes that complexity
-  may simply not be needed. Do not port it reflexively.
-- **Thin strokes smear.** Hairlines are an iOS idiom; here they want weight.
+Same repository, as the owner asked. The split is three Gradle modules:
 
-### 5.5 Where it should live
+| module | what is in it |
+|---|---|
+| `android/core/` | `data/`, `audio/`, `ChapterPaginator` — shared, no UI |
+| `android/app/` | the November phone reader, unchanged in behaviour |
+| `android/eink/` | the Kompakt build: its own UI, its own voices |
 
-Same repository — the owner was explicit about that. Whether it is a variant of
-`android/` or a sibling module is the first real decision. The reader logic
-(`data/`, `audio/`) is almost certainly shared; `ui/` is almost certainly not,
-since nearly every rule above contradicts the phone UI.
+`:core` compiles against the AAR with `compileOnly`, because a library module
+may not bundle a local `.aar`; each application module packages it. The books
+and the espeak tables are copied out of the iOS resources at build time by
+`prepareSharedAssets` rather than pointed at, so the 300 MB of iOS-only weights
+in that folder stay out of the APK.
+
+**Building it:**
+
+```
+cd android
+export ANDROID_HOME="$HOME/Library/Android/sdk"
+tools/fetch-libs.sh          # the 48 MB AAR, not in the repository
+tools/fetch-eink-voices.sh   # the four piper voices, not in the repository
+./gradlew :eink:assembleRelease
+```
+
+The APK lands at `android/eink/build/outputs/apk/release/eink-release.apk`,
+299 MB — four 63 MB voices and two books. It is signed with the debug key, so
+it installs by sideload and will not update over a differently signed copy.
 
 ## 6. Loose ends, none of them urgent
 
@@ -235,7 +271,17 @@ since nearly every rule above contradicts the phone UI.
   build. They belong in their own files once `project.yml` and `xcodegen` are
   run for them.
 - **Supertonic's three voices have no pace correction**, unlike the Kokoro ones
-  which were calibrated in words per minute. All three run at 1.0.
+  which were calibrated in words per minute. All three run at 1.0. The four
+  piper voices on the e-ink build are the same: uncalibrated, 1.0, because
+  calibration means recording the voice and counting words, and that wants the
+  real device.
+- **The e-ink build has no EPUB import.** It ships the two books and nothing
+  else. `Shelf.kt` is a list of two; adding to it is a line each, but the
+  importer is 1 080 lines of Swift that has no Kotlin twin.
+- **`:app` and `:eink` duplicate their voice lists.** `:app` offers Supertonic
+  and Kokoro, `:eink` offers the four piper voices, and `ModelSpec.all` holds
+  all seven. Nothing is wrong with it; it is just two filters where a
+  per-module capability would be cleaner.
 - **Compose has no paragraph-spacing property**, so the Android build indents
   the first line where iOS uses a gap.
 

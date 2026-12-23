@@ -15,4 +15,6 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "ACIMReader"
+include(":core")
 include(":app")
+include(":eink")
