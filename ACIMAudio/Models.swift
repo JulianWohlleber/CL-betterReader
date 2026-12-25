@@ -206,3 +206,127 @@ struct ACIMBook: Codable, Equatable {
         sections   = try container.decodeIfPresent([Section].self, forKey: .sections) ?? []
     }
 }
+
+/// Marks the page carries that the voice has no word for.
+///
+/// A footnote's number, a verse number, a reference to one: they belong on the
+/// page — a reader looks for them — and nowhere in the speech. They are kept
+/// in the sentence as the raised and lowered numerals they are printed as, so
+/// the page and the clip are one string and a word stands in the same place in
+/// both; the synthesiser is handed the sentence with them taken out.
+///
+/// The alternative was a second string per sentence, and then the word marker
+/// would be following positions in a text nobody is looking at.
+enum Marks {
+
+    /// What a marker can be made of, once it is raised.
+    static let raised: [Character: Character] = [
+        "0": "\u{2070}", "1": "\u{00B9}", "2": "\u{00B2}", "3": "\u{00B3}", "4": "\u{2074}",
+        "5": "\u{2075}", "6": "\u{2076}", "7": "\u{2077}", "8": "\u{2078}", "9": "\u{2079}",
+        "+": "\u{207A}", "-": "\u{207B}",
+        "a": "\u{1D43}", "b": "\u{1D47}", "c": "\u{1D9C}", "d": "\u{1D48}", "e": "\u{1D49}",
+        "f": "\u{1DA0}", "g": "\u{1D4D}", "h": "\u{02B0}", "i": "\u{2071}", "j": "\u{02B2}",
+        "k": "\u{1D4F}", "l": "\u{02E1}", "m": "\u{1D50}", "n": "\u{207F}", "o": "\u{1D52}",
+        "p": "\u{1D56}", "r": "\u{02B3}", "s": "\u{02E2}", "t": "\u{1D57}", "u": "\u{1D58}",
+        "v": "\u{1D5B}", "w": "\u{02B7}", "x": "\u{02E3}", "y": "\u{02B8}", "z": "\u{1DBB}",
+        // The three marks that are already raised where they are printed.
+        "\u{2020}": "\u{2020}", "\u{2021}": "\u{2021}", "\u{00A7}": "\u{00A7}",
+    ]
+
+    /// And the same thing the other way up.
+    static let lowered: [Character: Character] = [
+        "0": "\u{2080}", "1": "\u{2081}", "2": "\u{2082}", "3": "\u{2083}", "4": "\u{2084}",
+        "5": "\u{2085}", "6": "\u{2086}", "7": "\u{2087}", "8": "\u{2088}", "9": "\u{2089}",
+        "+": "\u{208A}", "-": "\u{208B}",
+    ]
+
+    /// Every character a mark can be. Spelled out rather than derived, because
+    /// it is also a regular expression character class.
+    static let characters: String =
+        "\u{2070}\u{00B9}\u{00B2}\u{00B3}\u{2074}\u{2075}\u{2076}\u{2077}\u{2078}\u{2079}"
+        + "\u{207A}\u{207B}\u{2071}\u{207F}"
+        + "\u{1D43}\u{1D47}\u{1D9C}\u{1D48}\u{1D49}\u{1DA0}\u{1D4D}\u{02B0}\u{02B2}"
+        + "\u{1D4F}\u{02E1}\u{1D50}\u{1D52}\u{1D56}\u{02B3}\u{02E2}\u{1D57}\u{1D58}"
+        + "\u{1D5B}\u{02B7}\u{02E3}\u{02B8}\u{1DBB}"
+        + "\u{2020}\u{2021}\u{00A7}"
+        + "\u{2080}\u{2081}\u{2082}\u{2083}\u{2084}\u{2085}\u{2086}\u{2087}\u{2088}\u{2089}"
+        + "\u{208A}\u{208B}"
+
+    /// The same thing as a set, for a search over a string.
+    static let characterSet = CharacterSet(charactersIn: characters)
+    /// A lowered digit is not a footnote: CO\u{2082} is a thing with a name,
+    /// and a voice that drops the two says carbon monoxide. Lowered marks go
+    /// back to being digits for the voice; raised ones go.
+    private static let plain: [Character: Character] = {
+        var table: [Character: Character] = [:]
+        for (flat, low) in lowered { table[low] = flat }
+        return table
+    }()
+
+    static func isMark(_ scalar: Unicode.Scalar) -> Bool { characterSet.contains(scalar) }
+    static func isMark(_ character: Character) -> Bool {
+        character.unicodeScalars.allSatisfy(isMark)
+    }
+
+    /// Which way a mark is set, and what it is made of underneath.
+    ///
+    /// The marks are stored as Unicode superscripts, and no face has all of
+    /// them: HelveticaNeue draws \u{00B9}\u{00B2}\u{00B3} itself and has no glyph at
+    /// all for \u{2074} to \u{2079}, so iOS reaches for another font to fill
+    /// those in — which is why "18" came out with the 1 and the 8 sitting at
+    /// different heights. The page therefore sets the marks itself, from this.
+    enum Lift { case raised, lowered }
+
+    private static let flattened: [Character: (Character, Lift)] = {
+        var table: [Character: (Character, Lift)] = [:]
+        for (flat, low) in lowered { table[low] = (flat, .lowered) }
+        // Raised second: a mark that is both — there is none today — reads as
+        // raised, which is what a footnote is.
+        for (flat, high) in raised { table[high] = (flat, .raised) }
+        return table
+    }()
+
+    /// A mark taken apart: the plain character it is made of, and which way it
+    /// is set. Nil for anything that is not a mark.
+    static func lift(of character: Character) -> (plain: Character, lift: Lift)? {
+        flattened[character]
+    }
+
+    /// A title with the book's own decoration taken off, for the voice.
+    ///
+    /// An ebook may rule a chapter's name off with marks of its own — "~~
+    /// Chapter 5 ~~" is how *The Dispossessed* writes it. On the page that is
+    /// the book's typography and it stays; read aloud it is noise, and a
+    /// synthesiser handed a tilde either says something or stumbles over it.
+    static func undecorated(_ title: String) -> String {
+        let decoration = CharacterSet(charactersIn: "~*_=#|<>\u{2022}\u{00B7}\u{2039}\u{203A}\u{00AB}\u{00BB}\u{2500}\u{25AA}\u{25A0}\u{25C6}\u{2756}")
+        let kept = String(title.unicodeScalars.map { decoration.contains($0) ? " " : Character($0) })
+        return kept
+            .replacingOccurrences(of: " {2,}", with: " ", options: .regularExpression)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// The sentence as the voice gets it: the marks gone and the space they
+    /// stood in closed up.
+    static func strip(_ text: String) -> String {
+        guard text.unicodeScalars.contains(where: isMark) else { return text }
+        var kept = ""
+        for character in text {
+            if let flat = plain[character] { kept.append(flat); continue }
+            if isMark(character) { continue }
+            kept.append(character)
+        }
+        return kept
+            .replacingOccurrences(of: " {2,}", with: " ", options: .regularExpression)
+            .replacingOccurrences(of: " ([.,;:!?])", with: "$1", options: .regularExpression)
+            .trimmingCharacters(in: .whitespaces)
+    }
+}
+
+extension Sentence {
+    /// What the voice says, which is not always what the page shows.
+    var spoken: String {
+        let said = Marks.strip(text)
+        return said.isEmpty ? text : said
+    }
+}

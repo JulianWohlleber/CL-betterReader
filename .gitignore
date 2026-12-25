@@ -6,9 +6,28 @@ DerivedData/
 .cache/
 .build/
 
-# Voices are fetched by Tools/fetch-voices.sh
+# Voices and the espeak tables are fetched by Tools/fetch-voices.sh
 ACIMAudio/Resources/Voices/
+ACIMAudio/Resources/espeak-ng-data/
 
 # Python bytecode from Tools/
 __pycache__/
 *.pyc
+
+# Android
+android/.gradle/
+android/build/
+android/app/build/
+android/core/build/
+android/eink/build/
+android/local.properties
+android/.idea/
+android/.kotlin/
+# Fetched by android/tools/fetch-libs.sh
+android/core/libs/*.aar
+android/app/libs/*.aar
+# Fetched by android/tools/fetch-voice.sh
+android/app/src/main/assets/Supertonic/
+# Fetched by android/tools/fetch-eink-voices.sh (63 MB each)
+android/eink/src/main/assets/Piper*/
+android/eink/src/main/assets/espeak-ng-data/

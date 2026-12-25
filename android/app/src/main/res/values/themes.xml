@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The warm off-white Braun housing, so the window behind Compose matches
+         the page rather than flashing white or black on launch. -->
+    <style name="Theme.ACIM" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#F4F3F0</item>
+        <item name="android:statusBarColor">#F4F3F0</item>
+        <item name="android:navigationBarColor">#EAE7E1</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

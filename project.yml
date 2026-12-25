@@ -17,7 +17,12 @@ settings:
 packages:
   sherpa-onnx:
     url: https://github.com/k2-fsa/sherpa-onnx
-    exactVersion: 2.0.2
+    # Pinned below 2.0 on purpose. 2.0 removed the espeak-ng frontend and
+    # phonemises from a lexicon alone, which leaves every Piper voice silent —
+    # measured: the German thorsten, dii and kerstin models all return zero
+    # samples under 2.0.3 and speak under 1.13.8. The same change is what makes
+    # Kokoro drop words its lexicon does not know.
+    exactVersion: 1.13.8
 
 targets:
   ACIMAudio:
@@ -27,6 +32,11 @@ targets:
       - path: ACIMAudio
         excludes:
           - "**/.DS_Store"
+          - "Resources/espeak-ng-data"
+      # espeak needs its directory layout intact, so it goes in as a folder
+      # reference rather than as loose files flattened into the bundle.
+      - path: ACIMAudio/Resources/espeak-ng-data
+        type: folder
     info:
       path: ACIMAudio/Info.plist
       properties:

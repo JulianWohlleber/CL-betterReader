@@ -96,6 +96,17 @@ struct WordTiming {
         return NSRange(location: from, length: NSMaxRange(plan[last].range) - from)
     }
 
+    /// Where the word *after* the one being spoken begins, or nil when the
+    /// voice is on the last word of the sentence.
+    ///
+    /// The page turns on this rather than on the word being spoken: a reader
+    /// whose page arrives at the same moment as the word has to find their
+    /// place again, where one word of warning is enough to have read it.
+    static func nextWord(at time: TimeInterval, in plan: [WordTiming]) -> Int? {
+        guard let index = index(at: time, in: plan), index + 1 < plan.count else { return nil }
+        return plan[index + 1].range.location
+    }
+
     private static func index(at time: TimeInterval, in plan: [WordTiming]) -> Int? {
         guard !plan.isEmpty else { return nil }
         var low = 0, high = plan.count - 1
@@ -110,6 +121,9 @@ struct WordTiming {
 
     private static func isWordCharacter(_ unit: unichar) -> Bool {
         guard let scalar = Unicode.Scalar(unit) else { return false }
+        // A raised footnote number is alphanumeric and is not a word: the
+        // voice never says it, so the marker must never stop on it.
+        if Marks.isMark(scalar) { return false }
         return CharacterSet.alphanumerics.contains(scalar)
             || scalar == "'" || scalar == "\u{2019}" || scalar == "-"
     }

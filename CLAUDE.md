@@ -1,4 +1,15 @@
-# Working on ACIM Reader
+# Working on betterReader
+
+A reader that speaks a book aloud on the device and marks where the voice is.
+*A Course in Miracles* is the first book, not the subject: the audio path, the
+reading view and the traps below are about reading any book this way. There are
+two implementations — iOS in `ACIMAudio/`, Android in `android/` — which share
+the corpus and the design tokens but no code.
+
+**This file is the traps. [`HANDOVER.md`](HANDOVER.md) is the state** — what
+works today, which branch to start from, what is fetched rather than committed,
+and what the next piece of work is. Read that one first if you are new here;
+read this one before touching the audio path or the reading view.
 
 Traps that cost real time here, and the invariants that keep the app honest.
 Each one is written as what you will see, what is actually wrong, and the rule
@@ -37,6 +48,21 @@ reason.
 **Rule:** sign every piece of nested code wherever it sits, longest path first
 so a container is signed after its contents. `build-install.sh` already does
 this — do not narrow it back to a glob.
+
+## Changing the sherpa version invalidates both build folders
+
+After pinning the package to a different version, delete the derived data —
+`.build/dd-sim` **and** `.build/dd-device`. The C headers change with it, and a
+precompiled module from the old version fails the build with
+
+    error: file '…/c-api.h' has been modified since the module file … was built
+
+which says nothing about versions and reads like a corrupted checkout. The two
+folders are separate, so fixing one does not fix the other: this cost a device
+build days after the simulator had been working fine. Worse, `build-install.sh`
+shows only the last forty lines of its log on failure and that message is not
+among them — look in `.build/dd-device.log` before believing a build failed for
+no reason.
 
 ## Installing on the phone
 
@@ -172,6 +198,15 @@ syllable. Roughly 100–200 ms accurate. The *sentence* boundary is exact. An
 exact word position is possible — the model exposes per-token durations — but
 needs the tokenisation done directly rather than through sherpa.
 
+## Faust keeps its 1808 spelling
+
+Decided after listening to both: `sey`, `freylich`, `Bey`, `Studirzimmer`,
+`Thor` stay. The text is the 1808 Cotta printing and reads as one.
+
+If that is ever revisited, modernise in `Tools/build_faust.py` as a list of
+substitutions, never in the corpus file. Then what was changed stays legible
+and the printed spelling can be had back by deleting a line.
+
 ## Reading view
 
 - **Never change font metrics while reading.** Giving the spoken word a heavier
@@ -216,6 +251,22 @@ the moment you pressed pause and was missing while the voice ran.
 redrawn when the marker moves. **If you add a signal from the reader to the
 view, say where it is observed, and check that something actually observes
 it.** A comment claiming an observation is not an observation.
+
+## Compose: a settle is not always a movement
+
+The reading view reports `pagerState.settledPage` back to the model as "the
+reader browsed to this page". The first value a `snapshotFlow` gives you is not
+a movement, though — it is the state as it already stands. After a chapter
+change that value is the *old* chapter's page index, and reporting it as a
+browse is what broke pressing play: the view was moved to the voice, the stale
+index arrived, the model was told the reader had browsed away, and following
+was switched off before the pager had even been synced. `drop(1)` is the fix,
+and it is safe because the collector restarts whenever the pages change.
+
+**Do not derive what is on screen from state that has to travel.** The page
+counter read the view position, which only catches up once a settle has been
+reported to the model — so the number stood a page behind the paper in your
+hands. Read the pager.
 
 ## Controls
 

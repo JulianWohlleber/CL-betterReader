@@ -47,6 +47,17 @@ struct RamsTheme {
     var hairline:  UIColor { isDark ? UIColor(rgb: 0x343230) : UIColor(rgb: 0xD6D3CC) }
     /// The one signal colour.
     var accent:    UIColor { isDark ? UIColor(rgb: 0xF2652A) : UIColor(rgb: 0xDE4E0A) }
+    /// The read band while the voice is speaking, and the same band at rest.
+    /// One colour in two states — the bar is let up when it speaks and down
+    /// when it stops, the way a lamp is, so the change says which state the
+    /// player is in rather than marking the moment it changed.
+    var accentLit:  UIColor { isDark ? UIColor(rgb: 0xF87C45) : UIColor(rgb: 0xE8661E) }
+    var accentRest: UIColor { isDark ? UIColor(rgb: 0xC8511D) : UIColor(rgb: 0xB83F07) }
+    /// The mark that says where you are, standing in the band that says how
+    /// far it has been read. Brighter than either tone of it — the lit one is
+    /// already strong, so the mark has to go up, not sideways — and bright
+    /// enough to hold on the pale strip of bar it has not reached yet.
+    var accentEdge: UIColor { isDark ? UIColor(rgb: 0xFFC07A) : UIColor(rgb: 0xFF9D3D) }
     /// The marker laid over the words being spoken: the accent at low
     /// strength, a wash you read the black text straight through. At full
     /// strength it stops being a marker and becomes a block of colour — the
@@ -69,6 +80,9 @@ struct RamsTheme {
     var labelC:    Color { Color(label) }
     var hairlineC: Color { Color(hairline) }
     var accentC:   Color { Color(accent) }
+    var accentLitC:  Color { Color(accentLit) }
+    var accentRestC: Color { Color(accentRest) }
+    var accentEdgeC: Color { Color(accentEdge) }
     var markC:     Color { Color(mark) }
     var markerC:   Color { Color(marker) }
 }

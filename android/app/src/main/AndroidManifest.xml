@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- No INTERNET permission, on purpose: the book and the voice are on the
+         phone and nothing here ever reaches the network. -->
+
+    <application
+        android:allowBackup="false"
+        android:label="ACIM"
+        android:largeHeap="true"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.ACIM">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode"
+            android:theme="@style/Theme.ACIM">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Measures what this phone can actually synthesise. Started by hand:
+             adb shell am start -n com.julianwohlleber.acimreader/.BenchmarkActivity -->
+        <activity
+            android:name=".BenchmarkActivity"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|density" 
+            android:theme="@style/Theme.ACIM" />
+        <!-- Plays a run of sentences and measures whether it was gapless.
+             Started by hand:
+             adb shell am start -n com.julianwohlleber.acimreader/.PlaybackCheckActivity -->
+        <activity
+            android:name=".PlaybackCheckActivity"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|density" 
+            android:theme="@style/Theme.ACIM" />
+    </application>
+</manifest>

@@ -35,6 +35,9 @@ final class SpeechPlayer {
 
     /// The clip that was sounding ended and the next queued one took over.
     var onClipStarted: ((Int) -> Void)?
+    /// A clip was played to its end. This, and not the clip starting, is what
+    /// makes a sentence count as read.
+    var onClipFinished: ((Int) -> Void)?
     /// Everything scheduled has been played and nothing follows.
     var onDrained: (() -> Void)?
 
@@ -82,7 +85,9 @@ final class SpeechPlayer {
 
     private func clipFinished(token: Int) {
         guard token == generation, !queue.isEmpty else { return }
-        consumedFrames += AVAudioFramePosition(queue.removeFirst().frames)
+        let done = queue.removeFirst()
+        consumedFrames += AVAudioFramePosition(done.frames)
+        onClipFinished?(done.sentenceID)
         if let next = queue.first {
             onClipStarted?(next.sentenceID)
         } else {
