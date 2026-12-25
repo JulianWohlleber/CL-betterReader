@@ -362,6 +362,65 @@ the log, page legible afterwards.
 Still not done, and not asked for: audio focus. The reading does not duck or
 pause for another app's sound, and another app's sound does not pause it.
 
+### 5.7 Checked again on the right Android
+
+Everything in 5.6 was first checked on an Android 15 emulator. That was the
+wrong platform: the Kompakt runs MuditaOS K, and Mudita say it "started from
+AOSP 12" with no plan to move to 13 or 14. Three major versions, in exactly the
+area 5.6 touches — foreground services, notification permissions and media
+controls changed in 13, 14 and 15. So it was redone on
+`system-images;android-31;default;arm64-v8a`: AOSP 12, no Google services,
+which is as close to MuditaOS K as an emulator gets. Same 480 × 800 at 213 dpi.
+
+Measured there, with the real media keys rather than `cmd media_session`
+(API 31's version of that command needs a package name and refuses without
+one):
+
+| check | Android 12 |
+|---|---|
+| foreground service, type `mediaPlayback` | up, notification posted |
+| the system's *media button session* | ours |
+| `KEYCODE_MEDIA_PLAY` (126) | `PLAYING`, 3 sentences read |
+| `KEYCODE_MEDIA_PAUSE` (127) | `PAUSED`, nothing read for 10 s |
+| `KEYCODE_MEDIA_NEXT` (87) | → *Prolog im Himmel* |
+| `KEYCODE_MEDIA_PREVIOUS` (88) | → *Vorspiel auf dem Theater* |
+| rocker tapped | volume 5 → 5, page 2/19 → 3/19 |
+| rocker held down / up | 5 → 4 → 5 |
+| 75 s of reading | 2 full refreshes, page legible, `underruns=0` |
+
+**No notification permission was asked for, and none was needed** —
+`POST_NOTIFICATIONS` is API 33, so on 12 the media controls simply appear. The
+permission and its one-time request stay in for a later MuditaOS on a newer
+AOSP; on this one they are dead code that costs nothing.
+
+Two things fell out of using the right version:
+
+- **The page is 17 lines, not 15.** This image has no navigation bar at all, so
+  the reading page gets all 800 px. The Android 15 emulator had one, and that
+  is where the 48 dp went.
+- **The reason the navigation bar was left visible may not apply.** It was left
+  there because Android 15 put up a grey "Viewing full screen" panel every
+  single time it was hidden. That behaviour is Android 15's;
+  `immersive_mode_confirmations` is unset here and AOSP 12 shows its
+  confirmation once per app at most. Worth revisiting on the device — it is
+  nearly two lines of type. Not changed here, because this emulator has no
+  navigation bar to hide, so there is nothing to measure.
+
+**Building the emulator again.** The Android 15 AVD was deleted to make room —
+the Mac was at 100 % with 3.3 GB free and the emulator wants 7.4 GB, a fixed
+hurdle that `-partition-size` does not move.
+
+```
+sdkmanager "system-images;android-31;default;arm64-v8a"
+avdmanager create avd -n kompakt12 -k "system-images;android-31;default;arm64-v8a"
+# then in ~/.android/avd/kompakt12.avd/config.ini:
+#   hw.lcd.width=480  hw.lcd.height=800  hw.lcd.density=213  hw.ramSize=2048
+emulator -avd kompakt12 -no-snapshot-load -no-boot-anim
+```
+
+What this still does not answer is the speed on four Cortex-A53. An emulator on
+an M1 says nothing about it. That is what the self-test on the device is for.
+
 ## 6. Loose ends, none of them urgent
 
 - **An OCR glyph cleaner for scanned EPUBs.** Measured over the first 600 pages
