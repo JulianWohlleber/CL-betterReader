@@ -477,12 +477,41 @@ sentences**, and `queued=1` throughout — the look-ahead always had the next
 sentence finished before the current one ended. The RTF number says this should
 work; this is the hardware saying it did.
 
+**And one run where it did not.** Two further runs the same afternoon:
+
+| book | length | sentences | underruns |
+|---|---|---|---|
+| ACIM, English, from sentence 30 | 3:00 | 53 | 0 |
+| Faust I, from sentence 195 | 1:50 | 25 | **1** |
+
+At 11:55:36 the track did `pause()` then `flush()` — `SpeechPlayer.reset()`
+from `AudioReader.drained()`, so it really ran dry. The three sentences before
+it lasted **0.42 s, 1.4 s and 1.8 s**. `LOOK_AHEAD` counts sentences, not
+seconds: three short lines in a row leave about two seconds of audio ahead
+while each still pays the fixed per-synthesis cost the ladder above shows does
+not shrink with the text — 3 words costs 0.70 s of compute for 1.06 s of
+audio. Verse in short lines is where Faust lives; ACIM's prose never reaches
+it. The remedy is to measure the look-ahead in queued seconds rather than in
+sentences. Not built.
+
 A calendar reminder from the owner's own assistant appeared over the app
 mid-run. The reading continued underneath it without a gap.
 
 **Media keys, on the phone.** `input keyevent 127` paused it: sentence 48 was
 the last one, nothing followed in the next 8 s. The framework media session
 from `PlaybackService` works on the real device, not just the emulator.
+
+**Audio focus, measured.** `AudioFocus.kt` was added afterwards, so the
+reading yields the speaker. On the phone, against VLC playing a pushed test
+tone: the request shows up in `dumpsys audio` as `gain: GAIN`,
+`flags: PAUSES_ON_DUCKABLE_LOSS`; VLC took the focus at 11:41:46 and the
+reading's last sentence began at 11:41:48, then nothing; when the tone ended it
+**did not** resume by itself, which is right for a permanent loss; pressing
+play took the focus back. On an Android 12 emulator, with a simulated incoming
+call — the transient case no phone can be made to perform on demand — the
+reading stopped while `telecom` held `GAIN_TRANSIENT` and **resumed by itself**
+when the call ended, a 21-second hole in the log at 11:47:22 → 11:47:43. With
+the book closed during the call, nothing resumed afterwards.
 
 **What is still not measured.** Ghosting (§8.8). Battery over a long read.
 Behaviour when the four cores are busy with something else.

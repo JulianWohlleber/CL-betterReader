@@ -366,8 +366,7 @@ The timing now belongs to `Panel`, in a scope of its own, and the page only
 reports that it redrew. Verified: 70 seconds of reading, one full refresh in
 the log, page legible afterwards.
 
-Still not done, and not asked for: audio focus. The reading does not duck or
-pause for another app's sound, and another app's sound does not pause it.
+Audio focus was still missing at this point. It was built afterwards — §5.9.
 
 ### 5.7 Checked again on the right Android
 
@@ -463,6 +462,76 @@ still returns to the page.
 
 **Not measured.** Ghosting over a long read, battery, and behaviour when the
 four cores are busy with something else.
+
+### 5.9 Audio focus, 25.12.2026
+
+The reading used to be deaf to the rest of the phone: a call came in and the
+voice carried on underneath it. `AudioFocus.kt` in `:core` now asks the system
+for the right to be heard before speaking and hands it back when it stops;
+`AudioReader` drives it. Both apps get it, since it sits in the shared module.
+
+**It pauses, it does not duck.** The polite default for music is to drop the
+volume while something short plays over it. For spoken word that is useless —
+speech at a third of its volume under other speech is not quieter, it is
+unintelligible, and the sentence is lost either way. So the request carries
+`setWillPauseWhenDucked(true)`: the system hands the app a transient loss
+instead of quietly turning it down.
+
+**The one piece of state:** `pausedByFocus`, set only when something else took
+the speaker, cleared by every explicit play, pause and stop. It is what stops a
+listener who pressed pause during a call from finding the book reading itself
+afterwards.
+
+Checked on the phone, against VLC playing a pushed test tone (deleted again
+afterwards):
+
+| | |
+|---|---|
+| focus requested on play | in `dumpsys audio`: `gain: GAIN`, `flags: PAUSES_ON_DUCKABLE_LOSS`, `usage=USAGE_MEDIA content=CONTENT_TYPE_SPEECH` |
+| another app takes it | VLC took it at 11:41:46; the last sentence began at 11:41:48, then silence |
+| tone ends | **does not resume** — correct, the loss was permanent |
+| play pressed again | focus reacquired, media-button session back with us, reading continues |
+
+Checked on the Android 12 emulator, with a simulated incoming call — the
+transient case a phone cannot be made to do on demand:
+
+| | |
+|---|---|
+| call rings | `telecom` on top with `GAIN_TRANSIENT`, our entry stays with `loss: LOSS_TRANSIENT`, voice stops |
+| call ends | **resumes by itself**, same sentence; 21 s gap in the log, 11:47:22 → 11:47:43 |
+| book closed during the call, then call ends | nothing starts; focus stack empty, session and notification gone |
+
+One test of mine was invalid and is recorded as such: pressing the media pause
+key during a call does not reach this app at all — the log shows the system
+sending it to `com.android.server.telecom/HeadsetMediaButton`.
+
+### 5.10 A gap in the gaplessness, found while re-checking
+
+The claim in §5.8 — `underruns=0` — is true as measured and is not the whole
+story. Three runs on the phone:
+
+| book | length | sentences | underruns |
+|---|---|---|---|
+| Faust I, from sentence 10 | 2:34 | 38 | **0** |
+| ACIM, English, from sentence 30 | 3:00 | 53 | **0** |
+| Faust I, from sentence 195 | 1:50 | 25 | **1** |
+
+The one underrun is diagnosed, not a mystery. At 11:55:36 the track did
+`pause()` then `flush()` — that is `SpeechPlayer.reset()` called from
+`AudioReader.drained()`, so the buffer genuinely ran dry. The three sentences
+before it lasted **0.42 s, 1.4 s and 1.8 s**. `LOOK_AHEAD` counts *sentences*,
+not *seconds*: three short lines in a row is a look-ahead of about two seconds
+of audio, while each one still pays the fixed per-synthesis cost that the
+ladder shows does not shrink with the text (3 words = 1.06 s of audio for
+0.70 s of compute). Dramatic verse in short lines is exactly where Faust lives,
+and prose is why ACIM never hit it.
+
+**Not caused by the audio-focus work** — that adds nothing per sentence. It is
+a property the look-ahead always had.
+
+**The fix, not built:** measure the look-ahead in seconds of audio queued
+rather than in sentences. Left alone deliberately rather than slipped into a
+change about something else.
 
 ## 6. Loose ends, none of them urgent
 

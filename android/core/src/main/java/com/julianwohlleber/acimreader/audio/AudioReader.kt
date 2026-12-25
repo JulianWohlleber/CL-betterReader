@@ -61,6 +61,31 @@ class AudioReader(context: Context) {
     private val prefs: SharedPreferences =
         app.getSharedPreferences("acim.audio", Context.MODE_PRIVATE)
 
+    /**
+     * Set when the reading was stopped by something else wanting the speaker,
+     * and only then. It is what tells a regained focus that it may start the
+     * voice again — and it is cleared by every explicit [play], [pause] and
+     * [stop], so a listener who presses pause during a phone call does not
+     * find the book reading itself when the call ends.
+     */
+    private var pausedByFocus = false
+
+    private val focus = AudioFocus(
+        app,
+        onLoss = { permanent ->
+            val wasReading = _isPlaying.value
+            if (wasReading) pauseHere()
+            // Nothing follows a permanent loss, so there is nothing to arm.
+            pausedByFocus = wasReading && !permanent
+        },
+        onGain = {
+            if (pausedByFocus) {
+                pausedByFocus = false
+                play()
+            }
+        },
+    )
+
     /** State lives here; every mutation happens on this dispatcher. */
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -250,6 +275,10 @@ class AudioReader(context: Context) {
 
     fun play() {
         if (book == null) return
+        // Refused focus means something else is being listened to. Starting
+        // anyway would put two voices on one speaker.
+        if (!focus.take()) return
+        pausedByFocus = false
         if (_isPaused.value) {
             player.resume()
             _isPaused.value = false
@@ -261,7 +290,20 @@ class AudioReader(context: Context) {
         start(_currentSentenceId.value)
     }
 
+    /** A listener pressing pause. Outranks any pending resume. */
     fun pause() {
+        pausedByFocus = false
+        pauseHere()
+    }
+
+    /**
+     * Stop the voice where it stands, without saying who asked for it.
+     *
+     * Focus is deliberately **not** given back: a short interruption ends with
+     * the focus returning to this app, and an app that has handed it away
+     * never hears about it.
+     */
+    private fun pauseHere() {
         if (!_isPlaying.value) return
         player.pause()
         ticker?.cancel()
@@ -271,6 +313,8 @@ class AudioReader(context: Context) {
     }
 
     fun stop() {
+        pausedByFocus = false
+        focus.give()
         cancelAllPending()
         coldStart = false
         player.reset()
