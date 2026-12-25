@@ -1,7 +1,12 @@
 package com.julianwohlleber.acimreader.eink
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.media.AudioManager
+import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -50,8 +55,17 @@ class ReaderActivity : ComponentActivity() {
     /** Key-downs the front-most screen took, awaiting their key-up. */
     private val consumed = HashSet<Int>()
 
+    /** Rocker keys being held down, which are the volume and not a page. */
+    private val held = HashSet<Int>()
+
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
+        // Any volume the system handles itself belongs to the music stream,
+        // which is the stream the voice plays on. Without this the rocker
+        // moves the ring volume while a book is being read aloud, which is
+        // what the owner found on the device.
+        volumeControlStream = AudioManager.STREAM_MUSIC
+        askForNotifications()
         // The status bar is hidden rather than drawn under. Its clock
         // repaints once a minute, and on electronic paper that is a partial
         // refresh of the panel nobody asked for — on a 601 dp screen it also
@@ -96,8 +110,29 @@ class ReaderActivity : ComponentActivity() {
      * element owns the keyboard and nothing underneath may fire through it.
      * [Keys] enforces it in one place rather than screen by screen, so a screen
      * added later is covered without anyone remembering to cover it.
+     *
+     * The volume rocker is the exception that proves it, and the reason is on
+     * the side of the phone: those two keys have a printed purpose. The page
+     * claims them, so on the device the volume could not be changed at all
+     * while reading. They are therefore not decided on the way down —
+     *
+     *  - a **tap** turns the page, on release;
+     *  - a **hold** changes the volume, with the system's own slider.
+     *
+     * Deciding on release is what keeps a hold from also turning a page first,
+     * which on electronic paper would be a full page redraw before the slider
+     * even appeared.
      */
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        if (keyCode in ROCKER) {
+            if (event != null && event.repeatCount > 0) {
+                held.add(keyCode)
+                step(keyCode)
+                return true
+            }
+            // Whether this is a page or a volume step is not known yet.
+            return true
+        }
         if (keys?.dispatch(keyCode) == true) {
             consumed.add(keyCode)
             return true
@@ -105,18 +140,53 @@ class ReaderActivity : ComponentActivity() {
         return super.onKeyDown(keyCode, event)
     }
 
+    /** Raise or lower the music volume, and show the system's slider for it. */
+    private fun step(keyCode: Int) {
+        val audio = getSystemService(AudioManager::class.java) ?: return
+        audio.adjustStreamVolume(
+            AudioManager.STREAM_MUSIC,
+            if (keyCode == KeyEvent.KEYCODE_VOLUME_UP) {
+                AudioManager.ADJUST_RAISE
+            } else {
+                AudioManager.ADJUST_LOWER
+            },
+            AudioManager.FLAG_SHOW_UI,
+        )
+    }
+
     /**
-     * Swallow the key-up of a key the page already used, and nothing else.
+     * Ask once for the right to post a notification.
      *
-     * Android raises the volume panel on key-up, so consuming only the key-down
-     * turns a page *and* shows the slider. Only the keys actually taken are
-     * remembered, because an earlier version returned false for every other key
-     * without calling `super` — which quietly swallowed Back, and the reader
-     * could not leave the page at all. Found by running it, not by reading it.
+     * Android 13 and later will not show the media controls without it: the
+     * player in the shade is built out of a notification, and a notification
+     * the app may not post is a player that does not exist. Declined, the
+     * reading still works — it simply cannot be paused from outside.
      */
+    private fun askForNotifications() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        val granted = checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+        if (granted) return
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+            .launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+
     override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
+        if (keyCode in ROCKER) {
+            // A hold has already done its work on the way down.
+            if (held.remove(keyCode)) return true
+            // A tap: the page first refusal, then the volume. On a screen that
+            // does not page — the shelf, the settings — this is every tap, and
+            // the rocker behaves the way the phone's own apps behave.
+            if (keys?.dispatch(keyCode) != true) step(keyCode)
+            return true
+        }
         if (consumed.remove(keyCode)) return true
         return super.onKeyUp(keyCode, event)
+    }
+
+    private companion object {
+        val ROCKER = setOf(KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_VOLUME_DOWN)
     }
 }
 

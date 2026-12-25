@@ -40,13 +40,11 @@ import com.julianwohlleber.acimreader.audio.AudioReader
 import com.julianwohlleber.acimreader.data.AcimBook
 import com.julianwohlleber.acimreader.data.BookSpec
 import com.julianwohlleber.acimreader.eink.Keys
-import com.julianwohlleber.acimreader.eink.Panel
 import com.julianwohlleber.acimreader.eink.ReaderModel
 import com.julianwohlleber.acimreader.eink.Screen
 import com.julianwohlleber.acimreader.ui.ChapterPaginator
 import com.julianwohlleber.acimreader.ui.SENTENCE_TAG
 import com.julianwohlleber.acimreader.ui.sentenceAt
-import kotlinx.coroutines.delay
 
 /**
  * The page.
@@ -379,11 +377,7 @@ private fun PageBody(
     // here, where it actually happens, rather than at each of the three places
     // that can cause one.
     LaunchedEffect(page.index, if (showMarker) sentenceId else -1) {
-        if (model.panel.countPartial()) {
-            model.panel.beginFlash()
-            delay(Panel.FLASH_MS)
-            model.panel.endFlash()
-        }
+        model.panel.noteRedraw()
     }
 
     Row(

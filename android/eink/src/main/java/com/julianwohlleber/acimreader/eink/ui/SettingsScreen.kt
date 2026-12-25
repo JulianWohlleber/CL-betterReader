@@ -90,7 +90,8 @@ fun SettingsScreen(model: ReaderModel) {
             Section("Tasten")
             Choice(
                 title = "Lautstärkewippe blättert",
-                note = "Nur auf der Leseseite. Sonst regelt sie wie immer.",
+                note = "Tippen blättert, Halten regelt die Lautstärke. " +
+                    "Nur auf der Leseseite; sonst regelt sie wie immer.",
                 chosen = volume,
             ) { model.setVolumeTurnsPages(!volume) }
 

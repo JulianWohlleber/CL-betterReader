@@ -28,10 +28,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.julianwohlleber.acimreader.data.BookSpec
-import com.julianwohlleber.acimreader.eink.Panel
 import com.julianwohlleber.acimreader.eink.ReaderModel
 import com.julianwohlleber.acimreader.eink.SelfTest
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -167,11 +165,7 @@ fun SelfTestScreen(model: ReaderModel) {
             Fact("Auffrischungen", partials.toString())
             Row(Modifier.fillMaxWidth().padding(horizontal = Measure.margin, vertical = Measure.unit)) {
                 PaperButton("Jetzt auffrischen", Modifier.fillMaxWidth(), enabled = !flashing) {
-                    scope.launch {
-                        model.panel.beginFlash()
-                        delay(Panel.FLASH_MS)
-                        model.panel.endFlash()
-                    }
+                    model.panel.flashNow()
                 }
             }
 

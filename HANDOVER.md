@@ -297,6 +297,7 @@ in that folder stay out of the APK.
 ```
 cd android
 export ANDROID_HOME="$HOME/Library/Android/sdk"
+export JAVA_HOME=/opt/homebrew/opt/openjdk@21   # no system Java on this Mac
 tools/fetch-libs.sh          # the 48 MB AAR, not in the repository
 tools/fetch-eink-voices.sh   # the four piper voices, not in the repository
 ./gradlew :eink:assembleRelease
@@ -305,6 +306,61 @@ tools/fetch-eink-voices.sh   # the four piper voices, not in the repository
 The APK lands at `android/eink/build/outputs/apk/release/eink-release.apk`,
 299 MB — four 63 MB voices and two books. It is signed with the debug key, so
 it installs by sideload and will not update over a differently signed copy.
+
+### 5.6 What the device said, once it was on the device
+
+The APK was sideloaded on 25.12.2026 and the owner read with it. Three things
+came back, and the third was not one he reported — it was found while
+reproducing the first two.
+
+**1. The reading was not media.** It did not appear among the phone's media
+players, so it could not be paused from the shade, the lock screen or a
+headset. The app made sound and told Android nothing about it. Android builds
+that panel out of a notification in `MediaStyle` naming a `MediaSession`, and
+there was neither.
+
+`PlaybackService` now holds both. It is a foreground service of type
+`mediaPlayback`, which is also what keeps the voice alive once the screen goes
+off — without one, an audiobook on a phone is at the mercy of the next memory
+sweep. The framework's own `MediaSession` is used, not a support library: the
+class has been in Android since API 21 and `minSdk` here is 26, so the
+dependency would buy nothing. `NowPlaying` is the one place the view model and
+the service meet; the service never touches the reader or its 63 MB of weights.
+Skip-to-track is the chapter, because a chapter is the only thing in a book
+that answers to a track.
+
+Verified on the emulator: the session is the system's *media button session*,
+`state=PLAYING`, metadata `Nacht · Johann Wolfgang von Goethe · Faust I`.
+`cmd media_session dispatch pause` stopped the voice — nothing read for ten
+seconds afterwards — `dispatch play` started it again, `dispatch next` moved
+from *Vorspiel auf dem Theater* to *Nacht*, and `KEYCODE_MEDIA_PLAY_PAUSE`, the
+headset button, paused it. Closing the book takes the service, the session and
+the notification away; all three were counted as gone.
+
+**2. The volume could not be changed.** Not a routing problem — the track has
+always carried `USAGE_MEDIA`. The page had simply claimed the rocker for
+turning pages, so the two keys with a printed purpose did nothing else. The
+rocker is now decided on release: **a tap turns the page, a hold changes the
+volume**, with the system's own slider. Deciding on release is what keeps a
+hold from turning a page first, which on electronic paper would be a full
+redraw before the slider even appeared. `volumeControlStream` is set to
+`STREAM_MUSIC`, so any volume the system handles itself goes to the stream the
+voice plays on. Measured: tap 4 → 4 and the page went 7/42 → 8/42; hold down
+4 → 3; hold up 3 → 4.
+
+**3. The screen went black and stayed black.** Found while reproducing the
+other two, and the worst of the three. The full-refresh black frame was timed
+inside the same `LaunchedEffect` that noticed the redraw, and that effect is
+keyed on the sentence being spoken. The next sentence cancelled it mid-`delay`,
+`endFlash` never ran, and the frame stayed up for good — about a minute of
+reading aloud was enough. Everything after it happened on a black screen.
+
+The timing now belongs to `Panel`, in a scope of its own, and the page only
+reports that it redrew. Verified: 70 seconds of reading, one full refresh in
+the log, page legible afterwards.
+
+Still not done, and not asked for: audio focus. The reading does not duck or
+pause for another app's sound, and another app's sound does not pause it.
 
 ## 6. Loose ends, none of them urgent
 

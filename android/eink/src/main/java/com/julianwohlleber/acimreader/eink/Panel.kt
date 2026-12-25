@@ -1,9 +1,15 @@
 package com.julianwohlleber.acimreader.eink
 
 import android.util.Log
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 /**
  * Keeping the panel clean.
@@ -34,7 +40,21 @@ import kotlinx.coroutines.flow.asStateFlow
  * every few hundred milliseconds the counter reaches the interval in seconds,
  * while a sentence marker reaches it in a minute or two.
  */
-class Panel(initialEvery: Int = DEFAULT_EVERY) {
+class Panel(
+    initialEvery: Int = DEFAULT_EVERY,
+    /**
+     * Where the black frame is timed.
+     *
+     * It has to be a scope of the panel's own. The first version let the page
+     * do the waiting — count, go black, `delay`, come back — inside the same
+     * `LaunchedEffect` that noticed the redraw. That effect is keyed on the
+     * sentence being spoken, so the next sentence cancelled it mid-delay, the
+     * frame never came down, and the screen stayed black for good. Reading
+     * aloud reached it in about a minute. Found on the device, not by reading.
+     */
+    private val scope: CoroutineScope =
+        CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+) {
 
     private val _flashing = MutableStateFlow(false)
 
@@ -49,28 +69,34 @@ class Panel(initialEvery: Int = DEFAULT_EVERY) {
     /** Flash after this many partial refreshes. 0 never flashes. */
     var every: Int = initialEvery
 
+    private var job: Job? = null
+
     /**
-     * Count one partial refresh.
+     * Count one redraw of the page, and flash if enough have gone by.
      *
-     * Returns true when the caller should flash. The caller does the waiting,
-     * because only it has a coroutine scope tied to the screen being drawn.
+     * The caller says only that something was redrawn. How long the frame
+     * stays up, and whether it is time for one at all, is this class's
+     * business — which is the whole point of it being here and not in a
+     * composable.
      */
-    fun countPartial(): Boolean {
-        if (_flashing.value) return false
+    fun noteRedraw() {
+        if (_flashing.value) return
         val n = _partials.value + 1
         _partials.value = n
-        return every > 0 && n >= every
+        if (every > 0 && n >= every) flashNow()
     }
 
-    fun beginFlash() {
+    /** Ask for a full refresh now: the black frame, and its end. */
+    fun flashNow() {
         if (_flashing.value) return
         Log.i(TAG, "full refresh after ${_partials.value} partial refreshes")
         _flashing.value = true
-    }
-
-    fun endFlash() {
-        _flashing.value = false
-        _partials.value = 0
+        job?.cancel()
+        job = scope.launch {
+            delay(FLASH_MS)
+            _flashing.value = false
+            _partials.value = 0
+        }
     }
 
     companion object {

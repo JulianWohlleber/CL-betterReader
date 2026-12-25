@@ -1,6 +1,8 @@
 package com.julianwohlleber.acimreader.eink
 
 import android.app.Application
+import android.content.Intent
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.julianwohlleber.acimreader.audio.AudioReader
@@ -13,6 +15,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -48,6 +51,17 @@ class ReaderModel(app: Application) : AndroidViewModel(app) {
 
     private val _book = MutableStateFlow<AcimBook?>(null)
     val book: StateFlow<AcimBook?> = _book.asStateFlow()
+
+    /**
+     * Whether a book is open at all.
+     *
+     * [book] stays loaded after the reader leaves it — closing a book is not
+     * the same as forgetting it, and reopening it should not re-parse 18 000
+     * sentences. The media notification, though, must disappear the moment the
+     * book is left, so "a book is open" is a fact of its own rather than
+     * something inferred from a loaded book.
+     */
+    private val _reading = MutableStateFlow(false)
 
     private val _opening = MutableStateFlow(false)
     val opening: StateFlow<Boolean> = _opening.asStateFlow()
@@ -120,6 +134,7 @@ class ReaderModel(app: Application) : AndroidViewModel(app) {
 
     fun open(spec: BookSpec) {
         if (_spec.value == spec && _book.value != null) {
+            _reading.value = true
             _screen.value = Screen.READING
             return
         }
@@ -134,6 +149,7 @@ class ReaderModel(app: Application) : AndroidViewModel(app) {
             // an English-only model reading Faust is the failure this version
             // exists to remove.
             reader.attach(loaded, spec, voiceFor(spec))
+            _reading.value = true
             _viewSentenceId.value = reader.currentSentenceId.value
             _opening.value = false
 
@@ -150,6 +166,10 @@ class ReaderModel(app: Application) : AndroidViewModel(app) {
 
     fun closeBook() {
         reader.stop()
+        // The service reads a null state as its notice to take the
+        // notification down and stop itself.
+        _reading.value = false
+        NowPlaying.hide()
         _screen.value = Screen.LIBRARY
     }
 
@@ -187,6 +207,29 @@ class ReaderModel(app: Application) : AndroidViewModel(app) {
         _followingAudio.value = true
         _viewSentenceId.value = reader.currentSentenceId.value
         reader.play()
+        // A foreground service may only be started while the app is in front,
+        // which a press of play guarantees. Once it is up it survives the
+        // screen going off, which is the whole reason for it.
+        runCatching {
+            ContextCompat.startForegroundService(
+                getApplication(),
+                Intent(getApplication(), PlaybackService::class.java),
+            )
+        }
+    }
+
+    /**
+     * Previous or next chapter, for a media button that has no page to look at.
+     *
+     * A headset, a car or the lock screen sends skip-to-track, and a chapter is
+     * the only thing in a book that answers to a track. It is the chapter the
+     * *voice* is in, not the page on screen: the button belongs to the voice.
+     */
+    private fun stepChapter(by: Int) {
+        val book = _book.value ?: return
+        val here = book.chapterId(reader.currentSentenceId.value)
+        val target = book.chapter(here + by) ?: return
+        jump(target.firstSentenceId)
     }
 
     fun pressedPause() = reader.pause()
@@ -251,7 +294,46 @@ class ReaderModel(app: Application) : AndroidViewModel(app) {
         _spec.value?.let { reader.setModel(voiceFor(it)) }
     }
 
+    /**
+     * Keep the phone's own media controls fed.
+     *
+     * At the foot of the class and not at its head on purpose: an `init` block
+     * runs in declaration order with the properties around it, so one placed
+     * above the flows it reads sees them as null. That cost one crash on the
+     * first start, caught by running it.
+     */
+    init {
+        // Everything the phone's own media controls need, kept current. See
+        // [NowPlaying] for why it goes through an object and not the reader.
+        NowPlaying.controls = NowPlaying.Controls(
+            play = ::pressedPlay,
+            pause = ::pressedPause,
+            nextChapter = { stepChapter(1) },
+            previousChapter = { stepChapter(-1) },
+        )
+        viewModelScope.launch {
+            combine(
+                _book,
+                _reading,
+                reader.currentSentenceId,
+                reader.isPlaying,
+            ) { book, reading, sentence, playing ->
+                val spec = _spec.value
+                if (book == null || spec == null || !reading) null
+                else NowPlaying.State(
+                    heading = book.heading(sentence),
+                    book = spec.title,
+                    author = spec.author,
+                    playing = playing,
+                )
+            }.collect { state ->
+                if (state == null) NowPlaying.hide() else NowPlaying.show(state)
+            }
+        }
+    }
+
     override fun onCleared() {
+        NowPlaying.release()
         reader.release()
         super.onCleared()
     }
