@@ -55,31 +55,32 @@ list as the current one.
 
 Everything runs on the phone. There is no network call anywhere in either app.
 
-## 3. Branches, and a warning about `main`
+## 3. Branches
 
 ```
-main                        2d75e8b   stale until PR #5 is merged (see below)
-vibe/library                HEAD      the iOS reader as it stands, plus Android (merged here)
-vibe/acim-android-reader    7a8d153   the Android reader; now merged into vibe/library
+main                        9a1c9bf   current — start here
+vibe/library                f375bb5   merged into main; the e-ink work continues here
+vibe/acim-android-reader    7a8d153   the Android phone reader; merged into vibe/library
 vibe/acim-audio-reader      18183fa   superseded
 vibe/acim-progress          c4f6fdb   superseded
 ```
 
-**Branch from `vibe/library`, not from `main` — for now.** `main` is a merge
-from October and predates the library, the EPUB importer, the player panel and
-the whole Android build. That is about to change: see the pull request below.
+**Start from `main`.** For two months it was not the place to start: it stood at
+a merge from October that predated the library, the EPUB importer, the player
+panel and every line of Android code. Earlier drafts of this file therefore said
+to branch from `vibe/library` instead. That is no longer true.
 
 **Pull request [#5](https://github.com/JulianWohlleber/CL-betterReader/pull/5)
-brings `main` up to date.** It originally merged `vibe/library` into
-`vibe/acim-progress` — a branch this file lists as superseded — which would have
-moved the current work into a dead branch and left `main` exactly as stale as it
-was. It was **retargeted to `main` on the owner's instruction** on 2026-12-23.
+closed the gap.** It was first aimed at `vibe/acim-progress` — a branch this file
+lists as superseded — which would have moved the current work into a dead branch
+and left `main` exactly as stale as it was. It was retargeted to `main` on
+2026-12-23 and **merged on 2026-12-25 as `9a1c9bf`**: 47 commits, 100 files,
++13 932 / −699, a clean fast-forward with nothing to resolve. `main` now holds
+everything described in this file, the e-ink build included.
 
-`main` is a direct ancestor of `vibe/library`: 38 commits ahead, none behind, so
-the merge is a fast-forward with nothing to resolve. GitHub reports it
-`MERGEABLE` / `CLEAN`, 72 files, +9 942 / −699. **Once it is merged, `main`
-becomes the branch to start from** and the sentence above stops applying — the
-merge itself is the owner's to press, as is every merge in this repository.
+`vibe/library` was deliberately **not deleted**. The Mudita Kompakt work (§5) is
+still running on it, so anything newer than `9a1c9bf` lives there until it is
+merged in turn — and merges in this repository are the owner's to press.
 
 ## 4. What is not in the repository
 
