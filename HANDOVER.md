@@ -124,24 +124,24 @@ to do if it is worse.
 
 ### 5.1 The hardware
 
+**Read off the phone on 25.12.2026, not from a spec sheet.** It was on a cable.
+
 | | |
 |---|---|
-| Display | 4.3″ E Ink, 800 × 480 |
-| Chipset | MediaTek MT6761V/WBA — Helio A22, **4 × Cortex-A53** |
-| OS | MuditaOS K, de-Googled; one review says the base is Android 12 — **unconfirmed** |
+| Display | 4.3″ E Ink, 480 × 800 at density 213 → **601 × 361 dp** |
+| Chipset | MediaTek **MT6761V/WBB** — Helio A22, **4 × Cortex-A53 at 2.0 GHz** |
+| OS | **MuditaOS K 2.0.0**, base **Android 12 (API 31)**, patch 2026-11-16 |
+| RAM | 2.86 GB, 1.35 GB available |
+| ABIs | arm64-v8a, armeabi-v7a, armeabi |
+| Navigation bar | **none** — physical keys; the app gets the whole screen |
+| Free storage | 6.4 GB |
 
-Sources: the Mudita store listing and a Techaeris review. The Android version
-and the ABI list are still unread off the device:
+Three things the project had been guessing are settled: four A53, 2.0 GHz, and
+Android 12. The store listing's "WBA" is wrong, the phone says **WBB**.
 
-```
-adb shell getprop ro.build.version.release
-adb shell getprop ro.product.cpu.abilist
-adb shell getprop ro.sf.lcd_density
-```
-
-Because the ABI is unknown the APK carries **both** `arm64-v8a` and
-`armeabi-v7a`, and `minSdk` is 26. The self-test screen prints the device's own
-answers to all three, so the first run settles them.
+Because both 64- and 32-bit ABIs are present the APK carries **both**
+`arm64-v8a` and `armeabi-v7a`; `minSdk` is 26. The self-test screen prints the
+device's own answers, so any future phone settles itself.
 
 ### 5.2 The engine: piper through sherpa-onnx 1.13.8
 
@@ -180,11 +180,17 @@ both voices load (≈ 0.5 s), German and English synthesis both run,
 `underruns=0` across every run, the self-test screen works end to end. That
 proves the path. **It says nothing about speed** — the host is an M1.
 
-Not measured: the Kompakt's own RTF. Scaling the two measured anchors to
-4 × A53 at 2.0 GHz gives an expected **0.4–0.8 mean**, which should stream, but
-the last leg of that is arithmetic, not a measurement, and it is not treated as
-one. This is exactly why the self-test is in the app: on this phone there is no
-cable and no logcat, so the device must report its own number.
+**Now measured, on the phone, 25.12.2026** — see §5.8 and `android/BENCHMARK.md`
+§8.9. Mean RTF **0.621** English and **0.609** German at four threads, worst
+sentence 0.765, `underruns=0` over a 2½-minute read. The extrapolated 0.4–0.8
+held and landed mid-band. The paragraph below is kept because the ladder it
+describes is still the right response if a future voice or phone comes out
+tight.
+
+Was not measured before that: the Kompakt's own RTF. Scaling the two measured
+anchors to 4 × A53 at 2.0 GHz gave an expected **0.4–0.8 mean**, but the last
+leg of that was arithmetic, not a measurement. This is exactly why the
+self-test is in the app.
 
 If the self-test says the worst sentence is near or above 1.0, the ladder in
 order: switch the voice to the **leicht** tier in Einstellungen (0.75× the
@@ -421,6 +427,42 @@ emulator -avd kompakt12 -no-snapshot-load -no-boot-anim
 
 What this still does not answer is the speed on four Cortex-A53. An emulator on
 an M1 says nothing about it. That is what the self-test on the device is for.
+
+### 5.8 Measured on the phone, 25.12.2026
+
+The owner attached the Kompakt over USB. Everything here is first-hand; the
+full tables are in `android/BENCHMARK.md` §8.9.
+
+**Speed**, the app's own self-test, threads on "auto" which picks 4:
+
+| voice | mean RTF | worst sentence | load |
+|---|---|---|---|
+| Lessac, English | **0.621** | 0.765 | 5550 ms |
+| Thorsten, German | **0.609** | 0.708 | 5143 ms |
+
+Two threads give 0.782, and **one thread gives 1.363, which would stall**. Four
+threads are the condition on this phone, not a nicety. If something else ever
+takes the cores, that is where the trouble will come from — not from the mean.
+
+**Gapless.** Faust I read aloud for 2 min 34 s, 38 sentences:
+`underruns=0` on every one, `queued=1` throughout. The hardware's own counter,
+not an impression.
+
+**Media keys.** `keyevent 127` paused it on the real device. The framework
+media session works outside the emulator.
+
+**A defect this found, and the fix.** Backing out of the self-test or the
+settings when they had been opened **from the library** sent the app to the
+reading screen with no book loaded, which then sat on "Das Buch wird geöffnet"
+for ever — 0 % CPU, waiting on a book that was never coming. `back()` in
+`ReaderModel.kt` had one unconditional `else -> Screen.READING`. It now falls
+to the library whenever no book is open. Both the arrow and the hardware key
+go through that one function, so one fix covers both; checked on the phone in
+both directions, including that backing out of settings *with* a book open
+still returns to the page.
+
+**Not measured.** Ghosting over a long read, battery, and behaviour when the
+four cores are busy with something else.
 
 ## 6. Loose ends, none of them urgent
 

@@ -231,9 +231,11 @@ back out from under a finger already moving it.
 
 ## 8. Choosing an engine for the Mudita Kompakt, December 2026
 
-The Kompakt is a 4 × Cortex-A53 phone and it is not attached to this machine.
-Everything in §1–§7 was measured on a Nokia G22 with a cable. This section is
-how the engine was chosen anyway, and how far the choice can be trusted.
+The Kompakt was not attached to this machine while the engine was being chosen.
+Everything in §1–§7 was measured on a Nokia G22 with a cable. §8.1–§8.8 are how
+the engine was chosen without the target phone, and how far that choice could be
+trusted at the time. **§8.9 is the phone itself, on a cable, on 25.12.2026.** Where
+the two disagree, §8.9 wins.
 
 ### 8.1 sherpa-onnx 1.13.8 has an Android AAR, and it has espeak-ng
 
@@ -307,6 +309,9 @@ above: ≈ 0.30–0.49. Scaling again for 4 × A53 at 2.0 GHz against 2 × A75 +
 6 × A55 at 1.61 GHz: an expected **0.4–0.8 mean**. The first leg is two
 measurements; the second leg is arithmetic. It is not a measurement and it is
 not treated as one — which is why the self-test screen exists.
+
+> Measured afterwards on the phone: **0.621 English, 0.609 German**. The
+> extrapolation held, in the middle of its own band. §8.9.
 
 ### 8.4 Sound quality, measured
 
@@ -394,3 +399,91 @@ The ghosting policy: a full-screen black frame every 12 partial refreshes.
 Nobody has watched this screen ghost. The interval is a guess with a dial next
 to it in the settings, and `Panel.kt` says so in its own header. Everything else
 in this section is a number from a measurement; that one is not.
+
+### 8.9 The phone itself, on a cable, 25.12.2026
+
+Everything above this point was chosen without the target device. On
+25.12.2026 the owner put the Kompakt on USB and turned on debugging, so this
+subsection replaces the arithmetic with readings.
+
+**What the phone is.** Read with `adb shell getprop` and `/proc/cpuinfo`, not
+from a spec sheet.
+
+| | |
+|---|---|
+| model | Mudita Kompakt, `ro.build.display.id` **MuditaOS K 2.0.0** |
+| Android | **12 (API 31)**, security patch 2026-11-16 |
+| SoC | MediaTek **MT6761V/WBB** (Helio A22) |
+| cores | `CPU part 0xd03` × 4 — **Cortex-A53 ×4** |
+| max clock | **2 001 000 kHz = 2.0 GHz** |
+| ABIs | arm64-v8a, armeabi-v7a, armeabi |
+| RAM | 2.86 GB total, 1.35 GB available |
+| screen | 480 × 800 at density 213 → **601 × 361 dp** |
+| navigation bar | **none** — `dumpsys window` has no NavigationBar window; the phone has physical keys |
+| free storage | 6.4 GB |
+
+Three guesses the project had been carrying are now facts: it really is four
+A53, they really do run at 2.0 GHz, and Android 12 was the right emulator to
+check against (§8.6 had first been run on Android 15 and was redone).
+
+**Speed.** The app's own self-test, same ladder as everywhere else in this
+file, `PaperSelfTest` in logcat. Threads on "auto", which picks 4.
+
+| voice | threads | mean RTF | worst sentence | load | unpack |
+|---|---|---|---|---|---|
+| en_US-lessac-medium | 4 (auto) | **0.621** | 0.765 | 5550 ms | 8 ms |
+| de_DE-thorsten-medium | 4 (auto) | **0.609** | 0.708 | 5143 ms | 1278 ms |
+| de_DE-thorsten-medium | 2 | 0.782 | 0.907 | 5117 ms | — |
+| de_DE-thorsten-medium | 1 | **1.363** | 1.583 | 5134 ms | — |
+
+The German ladder in full, 4 threads — words, audio seconds, compute seconds,
+RTF:
+
+| words | audio | compute | RTF |
+|---|---|---|---|
+| 3 | 1.06 | 0.70 | 0.666 |
+| 7 | 1.70 | 1.20 | 0.708 |
+| 7 | 1.85 | 1.21 | 0.657 |
+| 15 | 3.85 | 2.24 | 0.580 |
+| 19 | 4.57 | 2.70 | 0.591 |
+| 19 | 5.88 | 3.46 | 0.589 |
+| **total** | **18.90** | **11.52** | **0.609** |
+
+**What these numbers say.**
+
+1. The extrapolated 0.4–0.8 was right, and landed mid-band. German is a shade
+   faster than English on the same model size, which is the opposite of what
+   one might fear from the longer words.
+2. Even the worst single sentence, 0.765, leaves a quarter of the sentence's
+   own duration as headroom. Short sentences are the tight ones — 0.666 and
+   0.708 at the top of the ladder — because the fixed per-call cost does not
+   shrink with the text. That is exactly the shape the look-ahead covers.
+3. **One thread is 1.363 and would stall.** Four threads are not a convenience
+   on this phone, they are the condition. If anything ever competes for the
+   four cores — a sync, an indexer, a second app synthesising — the margin is
+   gone. This is the number to watch, not the mean.
+4. Loading the model costs ~5.1–5.6 s, once per voice per session. The first
+   German run also paid 1278 ms to unpack its assets; after that, 8 ms.
+
+**Gapless, on the phone.** Faust I read aloud for 2 min 34 s, 38 sentences,
+sentence 10 through 48, through the speaker:
+
+```
+12-25 11:31:53.526 D/ACIMReader: sentence 48 starts, queued=1 underruns=0
+```
+
+`AudioTrack.getUnderrunCount()` **stayed at 0 for every one of the 38
+sentences**, and `queued=1` throughout — the look-ahead always had the next
+sentence finished before the current one ended. The RTF number says this should
+work; this is the hardware saying it did.
+
+A calendar reminder from the owner's own assistant appeared over the app
+mid-run. The reading continued underneath it without a gap.
+
+**Media keys, on the phone.** `input keyevent 127` paused it: sentence 48 was
+the last one, nothing followed in the next 8 s. The framework media session
+from `PlaybackService` works on the real device, not just the emulator.
+
+**What is still not measured.** Ghosting (§8.8). Battery over a long read.
+Behaviour when the four cores are busy with something else.
+

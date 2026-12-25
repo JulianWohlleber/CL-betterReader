@@ -185,7 +185,14 @@ class ReaderModel(app: Application) : AndroidViewModel(app) {
         _menuOpen.value -> { _menuOpen.value = false; true }
         _screen.value == Screen.READING -> { closeBook(); true }
         _screen.value == Screen.LIBRARY -> false
-        else -> { _screen.value = Screen.READING; true }
+        // Settings and the self-test are reachable from the shelf as well as
+        // from the page. Backing out of one of them to a page that was never
+        // opened leaves the reader waiting on a book that is not coming, so
+        // the shelf is the floor whenever no book is open.
+        else -> {
+            _screen.value = if (_reading.value) Screen.READING else Screen.LIBRARY
+            true
+        }
     }
 
     // MARK: - Moving about
