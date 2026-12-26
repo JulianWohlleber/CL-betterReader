@@ -28,8 +28,9 @@ import com.julianwohlleber.acimreader.eink.ReaderModel
 import com.julianwohlleber.acimreader.eink.Screen
 
 /**
- * The shelf, in two tabs: the books that ship with the reader, and the
- * articles that arrive from betterWeb.
+ * The shelf, in two tabs: the books, those that ship with the reader and those
+ * sent to it, and the articles. What was sent arrives from betterWeb and can be
+ * removed; the two that ship cannot.
  *
  * No covers: a cover on two tones is a rectangle with a title in it, which is
  * what the row already is. Each text says where it was left, because on a
@@ -43,7 +44,8 @@ fun LibraryScreen(model: ReaderModel) {
     val articles by model.articles.specs.collectAsStateWithLifecycle()
     val state by model.articles.state.collectAsStateWithLifecycle()
     val removed by model.removed.collectAsStateWithLifecycle()
-    val shown = if (kind == Kind.BOOK) Shelf.books else articles
+    val shown = if (kind == Kind.BOOK) Shelf.books + articles.filter { it.kind == Kind.BOOK }
+    else articles.filter { it.kind == Kind.ARTICLE }
 
     Column(Modifier.fillMaxSize().background(p.paper)) {
         Column(Modifier.padding(horizontal = Measure.margin, vertical = Measure.x(1.5f))) {
@@ -81,7 +83,7 @@ fun LibraryScreen(model: ReaderModel) {
                     BookRow(
                         spec,
                         model.savedPosition(spec),
-                        onRemove = if (spec.kind == Kind.ARTICLE) ({ model.remove(spec) }) else null,
+                        onRemove = if (spec.file != null) ({ model.remove(spec) }) else null,
                     ) { model.open(spec) }
                     Rule()
                 }

@@ -145,7 +145,7 @@ class ReaderModel(app: Application) : AndroidViewModel(app) {
     fun show(kind: Kind) {
         settings.articlesTab = kind == Kind.ARTICLE
         _shelf.value = kind
-        if (kind == Kind.ARTICLE) syncArticles()
+        syncArticles()
     }
 
     fun syncArticles() {

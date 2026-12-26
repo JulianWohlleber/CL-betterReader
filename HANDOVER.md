@@ -558,6 +558,11 @@ only, text without pictures. `Articles.kt` keeps the copy of the server's list,
   `versionCode` made it unpack its voices again and the reading failed. Fixed
   in `eink/build.gradle.kts`. After a build, check:
   `unzip -l eink-release.apk | grep phontab`.
+- **Books can be sent too** (1.2, 27.12.2026). The server's list says
+  `kind: "book"`; those stand under Books after the two that ship, can be
+  removed like articles, and are read in the article layout, because only that
+  one sets headings. `spec.file != null` is what tells a sent book from a
+  shipped one. Installed on the phone; no sent book has been opened there yet.
 - Checked on the phone: tabs, opening, German voice, removing, bringing back.
   Not checked: the half-hourly fetch over a longer time, battery.
 

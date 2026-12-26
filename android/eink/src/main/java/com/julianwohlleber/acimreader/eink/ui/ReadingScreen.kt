@@ -176,7 +176,9 @@ fun ReadingScreen(model: ReaderModel, book: AcimBook, spec: BookSpec) {
             // draws it, and every page ends in half a row of type.
             val heightPx = with(density) { (maxHeight - Measure.unit * 2 - 2.dp).roundToPx() }
 
-            if (spec.kind == Kind.ARTICLE) {
+            // A book that was sent is an EPUB like an article, with headings that
+            // only this layout knows how to set.
+            if (spec.file != null) {
                 ArticlePages(
                     model = model,
                     book = book,

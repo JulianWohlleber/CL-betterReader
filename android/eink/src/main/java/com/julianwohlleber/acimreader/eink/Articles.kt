@@ -19,7 +19,8 @@ import java.net.URL
 import java.util.Locale
 
 /**
- * The articles saved with betterWeb, kept on the device as EPUBs.
+ * The articles saved with betterWeb and the books sent through it, kept on the
+ * device as EPUBs. The server says which of the two each one is.
  *
  * The server's list is the truth and this is a copy of it, with one exception:
  * an article removed here is hidden at once and stays hidden until the server
@@ -38,6 +39,7 @@ class Articles private constructor(private val context: Context) {
         val lang: String = "",
         val words: Int = 0,
         val added: Long = 0,
+        val kind: String = "article",
     )
 
     sealed interface State {
@@ -182,11 +184,16 @@ class Articles private constructor(private val context: Context) {
         // English one; the row still names the language the text is in.
         language = if (lang == "de") "de" else "en-us",
         locale = Locale.forLanguageTag(lang.ifEmpty { "en" }),
-        edition = listOf(site, "${(words / 200).coerceAtLeast(1)} Min.")
+        edition = listOf(site, length(words))
             .filter { it.isNotEmpty() }.joinToString(" · "),
-        kind = Kind.ARTICLE,
+        kind = if (kind == "book") Kind.BOOK else Kind.ARTICLE,
         file = file(id),
     )
+
+    private fun length(words: Int): String {
+        val minutes = (words / 200).coerceAtLeast(1)
+        return if (minutes < 90) "$minutes Min." else "${(minutes + 30) / 60} Std."
+    }
 
     companion object {
         private const val TAG = "Articles"

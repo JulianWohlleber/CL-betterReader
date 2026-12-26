@@ -67,8 +67,8 @@ android {
         applicationId = "com.julianwohlleber.betterreader.eink"
         minSdk = 26
         targetSdk = 34
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
         // Both, because the target device's ABI list has not been read off it.
         // A 32-bit-only system would simply refuse an arm64-only APK, and the
         // second ABI costs 22 MB against an install that cannot be retried
