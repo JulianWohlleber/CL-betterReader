@@ -561,6 +561,53 @@ only, text without pictures. `Articles.kt` keeps the copy of the server's list,
 - Checked on the phone: tabs, opening, German voice, removing, bringing back.
   Not checked: the half-hourly fetch over a longer time, battery.
 
+### 5.12 The launcher icon, 26.12.2026
+
+The app shipped without one, so the Kompakt drew the green Android robot
+for it. The icon is `eink/src/main/res/drawable/ic_launcher.xml`, wired up
+with `android:icon` in the manifest. It is a plain `<vector>`, **not** an
+adaptive icon, and that is the one decision in it worth explaining.
+
+**What the launcher actually does.** `com.mudita.launcher` draws a
+third-party icon exactly as the app supplies it: no frame of its own, no
+mask, no shadow. The evidence is on the device — 1Password and Apple Music
+sit in the app list as full-bleed colour tiles among nothing but line
+drawings, while every Mudita app carries the same rounded-square outline.
+That outline is therefore part of each icon, not something the launcher
+adds. Pulling `com.mudita.notes` off the device and decoding its icon gives
+the recipe:
+
+| | |
+|---|---|
+| form | a single `<vector>`, one file for every density |
+| size | 81 dp square, viewport 81 — at 213 dpi exactly the 108 px the launcher draws |
+| frame | rounded square, corner radius 19.25, ring 2.5 thick |
+| glyph | stroked paths, `strokeWidth` 2.5, round caps, no fill |
+| colour | black on nothing; no background, no grey |
+
+betterReader's icon follows all five, so its frame sits flush with the
+frames beside it. An adaptive icon would have been the modern answer and
+the wrong one: this launcher would have shown it uncropped, and other
+launchers' masks would have cut the frame away.
+
+**The picture.** The open book from the notification icon, and three sound
+arcs to its right. Each part earns its place: the book alone is the icon of
+the Kompakt's own E-Reader, and headphones are the Audio Reader's, so
+neither would say which app this is. The arcs say the one thing that is
+only true of this one — it reads aloud. Composition: book x 15–49 with the
+spine at 32, arcs centred on (52, 40.75) with radii 5, 9.5 and 14; the
+whole mark is centred in the 81 box.
+
+**Checked on the phone**, not reasoned about: installed, photographed from
+the app list, and compared pixel for pixel against the built-in E-Reader
+icon at the same size. The frame is drawn whole, the strokes come out at
+three device pixels, and there is no grey anywhere in it. It is legible at
+half size as well, which is what the recents list uses.
+
+Not done, and not asked for: `:app`, the ordinary-phone build, still has no
+icon. It would want a different one — the Mudita frame is this launcher's
+grammar, not Android's.
+
 ## 6. Loose ends, none of them urgent
 
 - **An OCR glyph cleaner for scanned EPUBs.** Measured over the first 600 pages

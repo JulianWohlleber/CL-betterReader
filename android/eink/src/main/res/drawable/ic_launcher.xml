@@ -1,0 +1,65 @@
+<!--
+  Das Startbild-Symbol für das Mudita Kompakt.
+
+  Kein Adaptive Icon, sondern ein einfaches Vektorbild, und zwar aus
+  einem gemessenen Grund: der Launcher des Kompakt (com.mudita.launcher)
+  zeichnet fremde Symbole unverändert durch, ohne eigenen Rahmen und
+  ohne Maske — 1Password und Apple Music stehen dort als bunte Kacheln
+  zwischen lauter Strichzeichnungen. Die Apps des Geräts selbst liefern
+  alle ein <vector> mit 81 dp Kantenlänge (81 dp sind bei 213 dpi genau
+  die 108 px, die der Launcher zeichnet), den Rahmen im Bild und keinen
+  Hintergrund. Also machen wir es genauso, sonst fällt betterReader
+  zwischen den anderen Symbolen heraus.
+
+  Maße aus com.mudita.notes übernommen, damit der Rahmen deckungsgleich
+  mit den Systemsymbolen sitzt: Eckradius 19,25, Ring 2,5 stark, Glyphe
+  2,5 stark mit runden Enden, reines Schwarz auf Weiß, keine Fläche und
+  kein Grau — elektronisches Papier kennt nur die beiden.
+
+  Das Bild selbst: das aufgeschlagene Buch, das auch in der
+  Benachrichtigung steht, und rechts drei Schallbögen. Das Buch allein
+  wäre das Symbol des eingebauten E-Readers, die Kopfhörer wären das des
+  Audio Readers; die Bögen sagen, was diese App von beiden unterscheidet
+  — sie liest vor.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="81dp" android:height="81dp"
+    android:viewportWidth="81" android:viewportHeight="81">
+
+    <!-- Weiß unter dem Ganzen, damit das Symbol auch dort steht, wo der
+         Hintergrund nicht das Papierweiß des Launchers ist. -->
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M19.25,0H61.75A19.25,19.25 0 0 1 81,19.25V61.75A19.25,19.25 0 0 1 61.75,81H19.25A19.25,19.25 0 0 1 0,61.75V19.25A19.25,19.25 0 0 1 19.25,0Z" />
+
+    <!-- Der Rahmen, wie ihn die Apps des Geräts tragen. -->
+    <path android:fillColor="#00000000"
+        android:strokeColor="#FF000000" android:strokeWidth="2.5"
+        android:pathData="M19.25,1.25H61.75A18,18 0 0 1 79.75,19.25V61.75A18,18 0 0 1 61.75,79.75H19.25A18,18 0 0 1 1.25,61.75V19.25A18,18 0 0 1 19.25,1.25Z" />
+
+    <!-- Linke Seite des Buchs. Der Rücken bei x=32 wird von beiden
+         Seiten gezeichnet und liegt deckungsgleich übereinander. -->
+    <path android:fillColor="#00000000"
+        android:strokeColor="#FF000000" android:strokeWidth="2.5"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M15,29.5C19.5,26.5 27,26.5 32,29.5L32,55C27,52 19.5,52 15,55Z" />
+
+    <!-- Rechte Seite. -->
+    <path android:fillColor="#00000000"
+        android:strokeColor="#FF000000" android:strokeWidth="2.5"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M49,29.5C44.5,26.5 37,26.5 32,29.5L32,55C37,52 44.5,52 49,55Z" />
+
+    <!-- Drei Schallbögen, Mittelpunkt (52, 40.75), Radien 5, 9.5, 14. -->
+    <path android:fillColor="#00000000"
+        android:strokeColor="#FF000000" android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:pathData="M54.87,36.65A5,5 0 0 1 54.87,44.85" />
+    <path android:fillColor="#00000000"
+        android:strokeColor="#FF000000" android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:pathData="M57.45,32.97A9.5,9.5 0 0 1 57.45,48.53" />
+    <path android:fillColor="#00000000"
+        android:strokeColor="#FF000000" android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:pathData="M60.03,29.28A14,14 0 0 1 60.03,52.22" />
+</vector>
