@@ -29,6 +29,8 @@ internal data class CorpusSection(
     val roman: String = "",
     val title: String = "",
     val paragraphs: List<String> = emptyList(),
+    /** One for each paragraph, or empty where all of them are plain text. */
+    val looks: List<Look> = emptyList(),
 )
 
 @Serializable
@@ -105,7 +107,7 @@ object Corpus {
                 val sectionId = sections.size
                 val sectionFirst = sentences.size
 
-                for (paragraphText in section.paragraphs) {
+                for ((at, paragraphText) in section.paragraphs.withIndex()) {
                     val paragraphId = paragraphs.size
                     val ids = ArrayList<Int>()
 
@@ -123,7 +125,7 @@ object Corpus {
                     }
 
                     if (ids.isEmpty()) continue
-                    paragraphs.add(Paragraph(paragraphId, chapterIndex, ids))
+                    paragraphs.add(Paragraph(paragraphId, chapterIndex, ids, section.looks.getOrElse(at) { Look.PLAIN }))
                 }
 
                 val sectionLast = sentences.size - 1

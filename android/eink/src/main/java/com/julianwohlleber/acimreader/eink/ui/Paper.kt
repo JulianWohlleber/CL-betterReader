@@ -94,6 +94,12 @@ val PlexSans = FontFamily(
     Font(R.font.plex_sans_semibold, FontWeight.SemiBold),
 )
 
+/** For articles only, as in proAction's reports. The books keep the sans. */
+val PlexSerif = FontFamily(
+    Font(R.font.plex_serif_regular, FontWeight.Normal),
+    Font(R.font.plex_serif_semibold, FontWeight.SemiBold),
+)
+
 /** Numbers that must not shift as they change: positions, counters, RTF. */
 val PlexMono = FontFamily(Font(R.font.plex_mono_regular, FontWeight.Normal))
 

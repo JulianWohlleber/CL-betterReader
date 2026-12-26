@@ -541,6 +541,13 @@ as EPUBs from betterWeb (`~/betterWeb`), the owner's own read-later server.
 only, text without pictures. `Articles.kt` keeps the copy of the server's list,
 `SyncJob.kt` fetches every half hour, and opening the app fetches at once.
 
+- **Articles are set like proAction's reports** (the owner's wish): Plex Serif,
+  justified, hyphenated, a headline over a heavy rule. `ArticlePages.kt` lays
+  the article out once and shows a page as a window onto it. `Paragraph.look`
+  says what is a heading, quote or list item; `Epub.kt` fills it. The books
+  keep `ChapterPaginator` and the sans. The type size setting scales both,
+  21 pt there is proAction's 18 pt here. Bold and italic words inside a
+  paragraph are not carried over yet.
 - The cross beside an article removes it with one tap. "Zurückholen" stands at
   the foot for ten seconds, and only then is the server told.
 - The address is `betterweb.url` in `android/local.properties`, not in git.

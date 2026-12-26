@@ -39,6 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.julianwohlleber.acimreader.audio.AudioReader
 import com.julianwohlleber.acimreader.data.AcimBook
 import com.julianwohlleber.acimreader.data.BookSpec
+import com.julianwohlleber.acimreader.data.Kind
 import com.julianwohlleber.acimreader.eink.Keys
 import com.julianwohlleber.acimreader.eink.ReaderModel
 import com.julianwohlleber.acimreader.eink.Screen
@@ -174,6 +175,21 @@ fun ReadingScreen(model: ReaderModel, book: AcimBook, spec: BookSpec) {
             // descender just fits the measurement gets clipped by the box that
             // draws it, and every page ends in half a row of type.
             val heightPx = with(density) { (maxHeight - Measure.unit * 2 - 2.dp).roundToPx() }
+
+            if (spec.kind == Kind.ARTICLE) {
+                ArticlePages(
+                    model = model,
+                    book = book,
+                    chapterId = viewChapterId,
+                    language = spec.language,
+                    fontSize = fontSize,
+                    sentence = viewSentenceId,
+                    showMarker = !minimized,
+                    onTapSentence = if (minimized) { { model.setMinimized(false) } } else model::tapped,
+                )
+                PageEdges(canTurnBack, canTurnOn, turnBack, turnOn)
+                return@BoxWithConstraints
+            }
 
             val style = PaperType.body(fontSize)
             val pages = remember(viewChapterId, widthPx, heightPx, fontSize) {
@@ -421,7 +437,7 @@ private fun PageBody(
 }
 
 /** The character range one sentence occupies on this page, if it is on it. */
-private fun AnnotatedString.rangeOf(sentenceId: Int): IntRange? {
+internal fun AnnotatedString.rangeOf(sentenceId: Int): IntRange? {
     var start = -1
     var end = -1
     for (annotation in getStringAnnotations(SENTENCE_TAG, 0, length)) {

@@ -21,12 +21,13 @@ import java.io.File
  * changing the layout invalidates it rather than loading nonsense.
  *
  * Paragraphs are not stored: they are exactly the runs of consecutive sentences
- * that share a paragraph id, so they are rebuilt on the way in.
+ * that share a paragraph id, so they are rebuilt on the way in. Only what one
+ * looks like is written, and only where that is not plain text.
  */
 object BookCache {
 
     private const val TAG = "ACIMCache"
-    private const val FORMAT = 2
+    private const val FORMAT = 3
     private const val MAGIC = 0x4143494D   // "ACIM"
 
     private fun file(context: Context, spec: BookSpec) =
@@ -105,6 +106,14 @@ object BookCache {
             output.writeInt(chapter.firstSentenceId)
             output.writeInt(chapter.lastSentenceId)
         }
+        val set = book.paragraphs.filter { it.look != Look.PLAIN }
+        output.writeInt(set.size)
+        for (paragraph in set) {
+            output.writeInt(paragraph.id)
+            output.writeUTF(paragraph.look.role.name)
+            output.writeUTF(paragraph.look.mark)
+            output.writeInt(paragraph.look.level)
+        }
     }
 
     private fun decode(input: DataInputStream): AcimBook {
@@ -165,6 +174,13 @@ object BookCache {
             )
         }
 
-        return AcimBook(sentences, paragraphs, chapters, sections)
+        val looks = HashMap<Int, Look>()
+        repeat(input.readInt()) {
+            looks[input.readInt()] = Look(Role.valueOf(input.readUTF()), input.readUTF(), input.readInt())
+        }
+        val dressed = if (looks.isEmpty()) paragraphs
+        else paragraphs.map { p -> looks[p.id]?.let { p.copy(look = it) } ?: p }
+
+        return AcimBook(sentences, dressed, chapters, sections)
     }
 }

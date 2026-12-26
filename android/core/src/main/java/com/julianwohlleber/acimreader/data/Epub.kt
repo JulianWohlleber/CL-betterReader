@@ -68,19 +68,41 @@ internal object Epub {
         val out = ArrayList<CorpusSection>()
         var heading = ""
         var paragraphs = ArrayList<String>()
+        var looks = ArrayList<Look>()
         val text = StringBuilder()
+        // The role the tag just opened gives the text up to its end. Lists and
+        // quotes hold for everything inside them.
+        var role = Role.BODY
+        var quotes = 0
+        val lists = ArrayList<Int?>()   // the running number, or null for bullets
+        var mark = ""
 
         fun closeParagraph() {
             val line = text.replace(WHITESPACE, " ").trim()
             text.setLength(0)
-            if (line.isNotEmpty()) paragraphs.add(line)
+            if (line.isEmpty()) return
+            val look = when {
+                role != Role.BODY -> Look(role)
+                lists.isNotEmpty() -> Look(Role.ITEM, mark, lists.size - 1)
+                quotes > 0 -> Look(Role.QUOTE)
+                else -> Look.PLAIN
+            }
+            // Only the first paragraph of an item carries its bullet.
+            if (look.role == Role.ITEM) mark = ""
+            // betterWeb puts author and date below the lead. They belong to
+            // the head of the page, and the lead to the text.
+            val at = if (look.role == Role.META && looks.lastOrNull() == Look.PLAIN) paragraphs.size - 1
+            else paragraphs.size
+            paragraphs.add(at, line)
+            looks.add(at, look)
         }
 
         fun closeSection() {
             if (paragraphs.isNotEmpty()) {
-                out.add(CorpusSection(number = out.size + 1, title = heading, paragraphs = paragraphs))
+                out.add(CorpusSection(number = out.size + 1, title = heading, paragraphs = paragraphs, looks = looks))
             }
             paragraphs = ArrayList()
+            looks = ArrayList()
         }
 
         var event = parser.next()
@@ -95,12 +117,35 @@ internal object Epub {
                         // The title of the page is where it begins, not a
                         // section of its own above an empty one.
                         if (tag in HEADINGS && tag != "h1") closeSection()
+                        when (tag) {
+                            "h1" -> role = Role.TITLE
+                            "h2" -> role = Role.HEADING
+                            in HEADINGS -> role = Role.SUBHEADING
+                            "blockquote" -> quotes++
+                            "ul" -> lists.add(null)
+                            "ol" -> lists.add(parser.getAttributeValue(null, "start")?.toIntOrNull() ?: 1)
+                            "li" -> if (lists.isNotEmpty()) {
+                                val number = lists.last()
+                                mark = if (number == null) "•" else "$number."
+                                if (number != null) lists[lists.size - 1] = number + 1
+                            }
+                            "p" -> role = when (parser.getAttributeValue(null, "class")) {
+                                "dach" -> Role.SITE
+                                "zeile" -> Role.META
+                                else -> Role.BODY
+                            }
+                        }
                     }
                 }
                 XmlPullParser.TEXT -> text.append(parser.text)
                 XmlPullParser.END_TAG -> if (parser.name in BLOCKS) {
                     if (parser.name in HEADINGS) heading = text.replace(WHITESPACE, " ").trim()
                     closeParagraph()
+                    when (parser.name) {
+                        in HEADINGS, "p" -> role = Role.BODY
+                        "blockquote" -> quotes--
+                        "ul", "ol" -> lists.removeAt(lists.size - 1)
+                    }
                 }
             }
             event = parser.next()

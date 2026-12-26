@@ -1,5 +1,7 @@
 package com.julianwohlleber.acimreader.data
 
+import kotlinx.serialization.Serializable
+
 /**
  * A single sentence.
  *
@@ -40,7 +42,22 @@ data class Paragraph(
     val id: Int,
     val chapterId: Int,
     val sentenceIds: List<Int>,
+    val look: Look = Look.PLAIN,
 )
+
+/** What a paragraph is on the page. The shipped books are [Role.BODY] throughout. */
+@Serializable
+data class Look(
+    val role: Role = Role.BODY,
+    /** What stands before a list item: a bullet or its number. */
+    val mark: String = "",
+    /** How deep a list item sits, 0 for the outermost list. */
+    val level: Int = 0,
+) {
+    companion object { val PLAIN = Look() }
+}
+
+enum class Role { BODY, SITE, TITLE, META, HEADING, SUBHEADING, QUOTE, ITEM }
 
 enum class BookPart(val displayName: String) {
     TEXT("Text"),
