@@ -533,6 +533,27 @@ a property the look-ahead always had.
 rather than in sentences. Left alone deliberately rather than slipped into a
 change about something else.
 
+### 5.11 Books and Articles, 26.12.2026
+
+The library has two tabs. **Books** are the two that ship; **Articles** arrive
+as EPUBs from betterWeb (`~/betterWeb`), the owner's own read-later server.
+`Kind` in `Shelf.kt` is the tag. `Epub.kt` in `:core` reads well-formed EPUBs
+only, text without pictures. `Articles.kt` keeps the copy of the server's list,
+`SyncJob.kt` fetches every half hour, and opening the app fetches at once.
+
+- The cross beside an article removes it with one tap. "Zurückholen" stands at
+  the foot for ten seconds, and only then is the server told.
+- The address is `betterweb.url` in `android/local.properties`, not in git.
+  Without it the tab says that no server is set up.
+- **No APK before this one carried the books or the espeak-ng tables.** A task
+  provider handed to `assets.srcDirs` was silently ignored. Nobody saw it,
+  because the phone still had both from an earlier install; the new
+  `versionCode` made it unpack its voices again and the reading failed. Fixed
+  in `eink/build.gradle.kts`. After a build, check:
+  `unzip -l eink-release.apk | grep phontab`.
+- Checked on the phone: tabs, opening, German voice, removing, bringing back.
+  Not checked: the half-hourly fetch over a longer time, battery.
+
 ## 6. Loose ends, none of them urgent
 
 - **An OCR glyph cleaner for scanned EPUBs.** Measured over the first 600 pages
@@ -554,9 +575,8 @@ change about something else.
   piper voices on the e-ink build are the same: uncalibrated, 1.0, because
   calibration means recording the voice and counting words, and that wants the
   real device.
-- **The e-ink build has no EPUB import.** It ships the two books and nothing
-  else. `Shelf.kt` is a list of two; adding to it is a line each, but the
-  importer is 1 080 lines of Swift that has no Kotlin twin.
+- **The e-ink build imports EPUBs from betterWeb only** (§5.11). The iOS
+  importer for scans and malformed files, 1 080 lines, has no Kotlin twin.
 - **`:app` and `:eink` duplicate their voice lists.** `:app` offers Supertonic
   and Kokoro, `:eink` offers the four piper voices, and `ModelSpec.all` holds
   all seven. Nothing is wrong with it; it is just two filters where a

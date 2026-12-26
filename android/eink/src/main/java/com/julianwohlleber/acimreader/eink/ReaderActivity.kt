@@ -28,6 +28,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.julianwohlleber.acimreader.eink.ui.ContentsScreen
 import com.julianwohlleber.acimreader.eink.ui.Eyebrow
@@ -66,6 +69,7 @@ class ReaderActivity : ComponentActivity() {
         // what the owner found on the device.
         volumeControlStream = AudioManager.STREAM_MUSIC
         askForNotifications()
+        SyncJob.schedule(this)
         // The status bar is hidden rather than drawn under. Its clock
         // repaints once a minute, and on electronic paper that is a partial
         // refresh of the panel nobody asked for — on a 601 dp screen it also
@@ -101,6 +105,12 @@ class ReaderActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // Every return to the app, so what was saved a minute ago is there.
+        lifecycleScope.launch(Dispatchers.IO) { Articles.of(application).sync() }
     }
 
     /**

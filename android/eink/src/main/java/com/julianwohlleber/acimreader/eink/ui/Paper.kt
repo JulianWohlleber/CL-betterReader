@@ -246,7 +246,7 @@ fun PaperButton(
  * heavier for this panel without redrawing an asset — and the whole set is six
  * shapes, so there is nothing to gain from a library.
  */
-enum class Glyph { PLAY, PAUSE, PREVIOUS, NEXT, OPEN, CONTENTS, SETTINGS, BACK, FLASH, MENU, VOICE, HIDE }
+enum class Glyph { PLAY, PAUSE, PREVIOUS, NEXT, OPEN, CONTENTS, SETTINGS, BACK, FLASH, MENU, VOICE, HIDE, REMOVE }
 
 @Composable
 fun PaperGlyph(glyph: Glyph, tint: Color, size: Dp = 26.dp, behind: Color = paper().paper) {
@@ -326,6 +326,9 @@ fun PaperGlyph(glyph: Glyph, tint: Color, size: Dp = 26.dp, behind: Color = pape
                 drawRect(tint, Offset(0.78f * w - s, 0.30f * w), Size(s, 0.32f * w))
                 line(0.38f, 0.16f, 0.22f, 0.32f); line(0.22f, 0.32f, 0.38f, 0.48f)
                 drawRect(tint, Offset(0.22f * w, 0.62f * w), Size(0.56f * w, s))
+            }
+            Glyph.REMOVE -> {
+                line(0.20f, 0.20f, 0.80f, 0.80f); line(0.80f, 0.20f, 0.20f, 0.80f)
             }
             Glyph.BACK -> {
                 line(0.52f, 0.18f, 0.18f, 0.50f); line(0.18f, 0.50f, 0.52f, 0.82f)

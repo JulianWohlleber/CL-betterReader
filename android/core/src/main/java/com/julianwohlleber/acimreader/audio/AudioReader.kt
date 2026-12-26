@@ -649,7 +649,13 @@ class AudioReader(context: Context) {
         scope.cancel()
     }
 
-    private companion object {
+    companion object {
+        /** Drop the place kept for a text that has left the device. */
+        fun forgetPosition(context: Context, of: BookSpec) {
+            context.getSharedPreferences("acim.audio", Context.MODE_PRIVATE)
+                .edit().remove("$KEY_POSITION.${of.id}").apply()
+        }
+
         const val TAG = "ACIMReader"
         const val KEY_RATE = "acim.audioRate"
         const val KEY_VOICE = "acim.audioVoice"

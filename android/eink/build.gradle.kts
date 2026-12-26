@@ -1,7 +1,11 @@
+import java.util.Properties
+import javax.inject.Inject
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 /**
@@ -12,20 +16,40 @@ plugins {
  * and high-tier piper weights the iOS build needs and this one does not, and
  * naming it as an assets directory would put every one of them in the APK.
  *
- * Declared before `android { }` so the assets source set can be given the task
- * itself. Gradle then infers the dependency for every task that reads the
- * folder — including lint's, which is not a build step anyone would think to
- * wire up by hand and which fails the release build if it is missed.
+ * Handed to the build through `androidComponents` at the end of this file, not
+ * through `srcDirs`: a task provider given to `srcDirs` is silently ignored, and
+ * every APK up to 25.12.2026 went out without the books and the tables. It
+ * showed only when a version change made the phone unpack its voices again.
  */
-val prepareSharedAssets by tasks.registering(Sync::class) {
+abstract class SharedAssets : DefaultTask() {
+    @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val tables: DirectoryProperty
+
+    @get:InputFiles @get:PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract val books: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val into: DirectoryProperty
+
+    @get:Inject
+    abstract val files: FileSystemOperations
+
+    @TaskAction
+    fun copy() {
+        check(tables.file("phontab").get().asFile.isFile) { "espeak-ng tables missing; run Tools/fetch-voices.sh" }
+        files.sync {
+            from(books)
+            from(tables) { into("espeak-ng-data") }
+            into(this@SharedAssets.into)
+        }
+    }
+}
+
+val prepareSharedAssets by tasks.registering(SharedAssets::class) {
     description = "Copies the books and the espeak-ng tables out of the shared iOS resources."
-    into(layout.buildDirectory.dir("generated/sharedAssets"))
-    from("../../ACIMAudio/Resources") {
-        include("acim.json", "faust.json")
-    }
-    from("../../ACIMAudio/Resources/espeak-ng-data") {
-        into("espeak-ng-data")
-    }
+    val resources = layout.projectDirectory.dir("../../ACIMAudio/Resources")
+    books.from(resources.file("acim.json"), resources.file("faust.json"))
+    tables.set(resources.dir("espeak-ng-data"))
 }
 
 // The reader for an e-ink phone — built for the Mudita Kompakt: 4.3", 800x480,
@@ -43,17 +67,21 @@ android {
         applicationId = "com.julianwohlleber.betterreader.eink"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
         // Both, because the target device's ABI list has not been read off it.
         // A 32-bit-only system would simply refuse an arm64-only APK, and the
         // second ABI costs 22 MB against an install that cannot be retried
         // quickly from here.
+        // The address of the reader's own betterWeb server. It names a private
+        // machine, so it lives in android/local.properties and not here:
+        //   betterweb.url=https://<rechner>.<tailnet>.ts.net:8453
+        val local = Properties().apply {
+            rootProject.file("local.properties").takeIf { it.isFile }?.inputStream()?.use(::load)
+        }
+        buildConfigField("String", "BETTERWEB_URL", "\"${findProperty("betterweb.url") ?: local.getProperty("betterweb.url", "")}\"")
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
-
-    // The voices, and the books and phoneme tables prepareSharedAssets copies.
-    sourceSets["main"].assets.srcDirs("src/main/assets", prepareSharedAssets)
 
     androidResources {
         // Already-quantised weights and raw float data: deflating them buys
@@ -74,10 +102,19 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
 
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(prepareSharedAssets, SharedAssets::into)
     }
 }
 
@@ -92,6 +129,7 @@ dependencies {
     implementation(files(rootProject.file("core/libs/sherpa-onnx-1.13.8.aar")))
 
     implementation(libs.androidx.core.ktx)
+    implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)

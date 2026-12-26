@@ -24,7 +24,7 @@ import java.util.Locale
  * bundles — one copy in the repository, read by both.
  */
 @Serializable
-private data class CorpusSection(
+internal data class CorpusSection(
     val number: Int = 0,
     val roman: String = "",
     val title: String = "",
@@ -32,7 +32,7 @@ private data class CorpusSection(
 )
 
 @Serializable
-private data class CorpusChapter(
+internal data class CorpusChapter(
     val part: String = "unknown",
     val number: Int = 0,
     val title: String = "",
@@ -40,7 +40,7 @@ private data class CorpusChapter(
 )
 
 @Serializable
-private data class CorpusFile(
+internal data class CorpusFile(
     val edition: String = "",
     val source: String = "",
     val license: String = "",
@@ -66,7 +66,8 @@ object Corpus {
      */
     fun load(context: Context, spec: BookSpec = Shelf.ACIM): AcimBook {
         // The corpus never changes between launches, so its size identifies it.
-        val size = runCatching { context.assets.openFd(spec.asset).length }.getOrDefault(-1L)
+        val size = spec.file?.length()
+            ?: runCatching { context.assets.openFd(spec.asset).length }.getOrDefault(-1L)
         BookCache.read(context, spec, size)?.let { return it }
         val book = parse(context, spec)
         BookCache.write(context, book, spec, size)
@@ -79,7 +80,8 @@ object Corpus {
         // Decoded straight from the asset stream rather than through a String:
         // the file is 2.5 MB, and materialising it costs a UTF-8 decode and a
         // second copy of the whole book before parsing even begins.
-        val file = context.assets.open(spec.asset).use { json.decodeFromStream<CorpusFile>(it) }
+        val file = spec.file?.let { Epub.read(it) }
+            ?: context.assets.open(spec.asset).use { json.decodeFromStream<CorpusFile>(it) }
         val parsed = System.nanoTime()
 
         // One iterator for the whole book. Constructing a BreakIterator loads

@@ -1,6 +1,10 @@
 package com.julianwohlleber.acimreader.data
 
+import java.io.File
 import java.util.Locale
+
+/** Which tab of the library a text belongs under. */
+enum class Kind { BOOK, ARTICLE }
 
 /**
  * The books the reader ships with.
@@ -19,7 +23,7 @@ import java.util.Locale
 data class BookSpec(
     /** Stable key. Reading position and sentence cache are stored under it. */
     val id: String,
-    /** File inside `assets/`. */
+    /** File inside `assets/`, for a book the app ships with. */
     val asset: String,
     val title: String,
     val author: String,
@@ -29,6 +33,9 @@ data class BookSpec(
     val locale: Locale,
     /** One line under the title in the library, from the corpus's own header. */
     val edition: String,
+    val kind: Kind = Kind.BOOK,
+    /** An EPUB on the device, for a text that arrived later. Wins over [asset]. */
+    val file: File? = null,
 )
 
 object Shelf {

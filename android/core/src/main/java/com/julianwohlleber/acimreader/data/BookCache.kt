@@ -75,6 +75,11 @@ object BookCache {
         }
     }
 
+    /** For a text that has left the device. */
+    fun forget(context: Context, spec: BookSpec) {
+        file(context, spec).delete()
+    }
+
     private fun encode(output: DataOutputStream, book: AcimBook) {
         output.writeInt(book.sentences.size)
         for (sentence in book.sentences) {

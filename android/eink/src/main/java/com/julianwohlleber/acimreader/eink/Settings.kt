@@ -48,7 +48,13 @@ class Settings(context: Context) {
         get() = prefs.getString(KEY_BOOK, null)
         set(value) = prefs.edit().putString(KEY_BOOK, value).apply()
 
+    /** The library tab last looked at. */
+    var articlesTab: Boolean
+        get() = prefs.getBoolean(KEY_TAB, false)
+        set(value) = prefs.edit().putBoolean(KEY_TAB, value).apply()
+
     private companion object {
+        const val KEY_TAB = "articlesTab"
         const val KEY_FONT = "fontSize"
         const val KEY_MINIMIZED = "minimized"
         const val KEY_LIGHT = "lightVoice"

@@ -10,12 +10,15 @@ import com.julianwohlleber.acimreader.audio.ModelSpec
 import com.julianwohlleber.acimreader.data.AcimBook
 import com.julianwohlleber.acimreader.data.BookSpec
 import com.julianwohlleber.acimreader.data.Corpus
+import com.julianwohlleber.acimreader.data.Kind
 import com.julianwohlleber.acimreader.data.Shelf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -127,6 +130,52 @@ class ReaderModel(app: Application) : AndroidViewModel(app) {
         if (_pageSpans.value != spans) _pageSpans.value = spans
     }
 
+    // MARK: - Articles
+
+    val articles = Articles.of(app)
+
+    private val _shelf = MutableStateFlow(if (settings.articlesTab) Kind.ARTICLE else Kind.BOOK)
+    val shelf: StateFlow<Kind> = _shelf.asStateFlow()
+
+    /** The article just removed, for as long as it can still be brought back. */
+    private val _removed = MutableStateFlow<BookSpec?>(null)
+    val removed: StateFlow<BookSpec?> = _removed.asStateFlow()
+    private var removal: Job? = null
+
+    fun show(kind: Kind) {
+        settings.articlesTab = kind == Kind.ARTICLE
+        _shelf.value = kind
+        if (kind == Kind.ARTICLE) syncArticles()
+    }
+
+    fun syncArticles() {
+        viewModelScope.launch(Dispatchers.IO) { articles.sync() }
+    }
+
+    /**
+     * One tap takes an article off the shelf at once. The server hears of it
+     * ten seconds later, and until then the tap can be taken back: the target
+     * sits beside the one that opens the article.
+     */
+    fun remove(spec: BookSpec) {
+        articles.hide(spec)
+        _removed.value = spec
+        removal?.cancel()
+        removal = viewModelScope.launch {
+            delay(10_000)
+            _removed.value = null
+            articles.settle()
+            withContext(Dispatchers.IO) { articles.sync() }
+        }
+    }
+
+    fun bringBack() {
+        val spec = _removed.value ?: return
+        removal?.cancel()
+        _removed.value = null
+        articles.bringBack(spec)
+    }
+
     /** Where each book was left, for the library. */
     fun savedPosition(of: BookSpec): Int = reader.savedPosition(of)
 
@@ -141,7 +190,16 @@ class ReaderModel(app: Application) : AndroidViewModel(app) {
         _opening.value = true
         _screen.value = Screen.READING
         viewModelScope.launch {
-            val loaded = withContext(Dispatchers.IO) { Corpus.load(getApplication(), spec) }
+            val loaded = withContext(Dispatchers.IO) {
+                runCatching { Corpus.load(getApplication(), spec) }.getOrNull()
+            }
+            if (loaded == null || loaded.sentenceCount == 0) {
+                // An article is a file from outside; one that cannot be read
+                // must not leave the reader on "Das Buch wird geöffnet".
+                _opening.value = false
+                _screen.value = Screen.LIBRARY
+                return@launch
+            }
             _spec.value = spec
             _book.value = loaded
             settings.lastBookId = spec.id
