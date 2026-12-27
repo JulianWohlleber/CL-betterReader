@@ -1,0 +1,539 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		01578CD080AAB9BC8AD69E3D /* massen.json in Resources */ = {isa = PBXBuildFile; fileRef = E081230AC010120B8693E7D4 /* massen.json */; };
+		06B18C586663C472555317AF /* lexicon-us-en.txt in Resources */ = {isa = PBXBuildFile; fileRef = E4D7D2487464A0622A356EA5 /* lexicon-us-en.txt */; };
+		0E8495964BFC76F51188B6CD /* ReadingProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC44778FFD8F5909ACBEDE80 /* ReadingProgress.swift */; };
+		1BD769F35457722F426320C0 /* de_DE-dii-high.onnx in Resources */ = {isa = PBXBuildFile; fileRef = DC969F6095028DE27D9873C9 /* de_DE-dii-high.onnx */; };
+		1ED4751F525AA5FF8ED4E8CF /* ReaderViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9EFAA7B1305C7D45048AC07 /* ReaderViewModel.swift */; };
+		244CF57AA4675746BA373E1A /* PlayerOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A7F68F97C354101DC6D8C31 /* PlayerOverlay.swift */; };
+		2464D8E042CC14174E084630 /* KokoroSynthesizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1ED92EAFD4958A1FFFEE831C /* KokoroSynthesizer.swift */; };
+		28EB7A40729530C0F6076BFC /* ChaptersView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06870E7DA6F928F8E9B47ED3 /* ChaptersView.swift */; };
+		2B4B04E0C6A20C6D7E85244F /* Voice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4113538B5D6135C037E6FD89 /* Voice.swift */; };
+		2DAC4F8F98067A781448FCC2 /* geistige.json in Resources */ = {isa = PBXBuildFile; fileRef = 90C917631BF627E7D4706252 /* geistige.json */; };
+		3318CA7C8ED1291DC93B4CD7 /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBF95FC5D4EAF54722CDE590 /* LibraryView.swift */; };
+		3AE0384E95C0FC56291B8D1F /* ChapterPaginator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B332CEFAC56D3D04908DA54 /* ChapterPaginator.swift */; };
+		3E6B6C0CCC68FCA2E4C4CE79 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 434DDA55A0BD2FD6BAED5EF4 /* Assets.xcassets */; };
+		495ABD963136FE46CBBA7A12 /* sherpa-onnx in Frameworks */ = {isa = PBXBuildFile; productRef = 6F2FE6748D3579B9FEECBC9F /* sherpa-onnx */; };
+		4F2729662C47B4C3B7157E6A /* ReaderScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3697BA4A2AB2038A5177D215 /* ReaderScreen.swift */; };
+		51FCC0FEC0FC88BCE23E6A48 /* WordTiming.swift in Sources */ = {isa = PBXBuildFile; fileRef = C856DC3B38ED4ECD10F38C93 /* WordTiming.swift */; };
+		522A067527B6EC1D58B917EE /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0BEE2AFCFE354EE51F01555 /* SettingsView.swift */; };
+		59F0B317E60E68F50B2F188F /* SentenceSplitter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2976C220ECFE77A6CC9AA59E /* SentenceSplitter.swift */; };
+		5EE849F906070AB6568DDA56 /* de_DE-thorsten-high.onnx in Resources */ = {isa = PBXBuildFile; fileRef = DC85827C84316D972D02FBBC /* de_DE-thorsten-high.onnx */; };
+		62D0C792AB129BF464F5E007 /* espeak-ng-data in Resources */ = {isa = PBXBuildFile; fileRef = C1CE04A38D2710BC4B879A96 /* espeak-ng-data */; };
+		641B537EC82AB71D29F0CB4D /* BookStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C60B8D19B887659FE27DE42 /* BookStore.swift */; };
+		72FC1ED621DCD844D7E00B06 /* PageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 760A74CA6F8AF109EB92E865 /* PageView.swift */; };
+		732E2CE2526043102C5D5519 /* vision.json in Resources */ = {isa = PBXBuildFile; fileRef = 40FA63A949837B61380D2E66 /* vision.json */; };
+		776E6F96BAD05A9F89AA0AD8 /* AudioReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5197111A396151F3CF6A159F /* AudioReader.swift */; };
+		78EA609C0027AE80B2E1F2F2 /* SpeechPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 097E6CEB972937DF3522B1A0 /* SpeechPlayer.swift */; };
+		91C8CFF0AC984325353FE858 /* Design.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFE808BD14BBD12F7AAF0C40 /* Design.swift */; };
+		923558532CF278B7372F310E /* Shelf.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FB26D44A31676DC25BD62F4 /* Shelf.swift */; };
+		97D5D378105BBA9B2D519A37 /* faust.json in Resources */ = {isa = PBXBuildFile; fileRef = 881BF646091B1B1925067990 /* faust.json */; };
+		9C1A5AA29E5EB7C38789323D /* CorpusBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA6473D05DAAC6ECBE92081F /* CorpusBuilder.swift */; };
+		A451F99B80BC4A976554817B /* voices.bin in Resources */ = {isa = PBXBuildFile; fileRef = 4ADD65AC263DC5950F9EC5A8 /* voices.bin */; };
+		A611AB00F7F41053CD6535CF /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9648150A8582035CED06D1AF /* Models.swift */; };
+		A6B16B618468C1E4E8097E90 /* freeculture.json in Resources */ = {isa = PBXBuildFile; fileRef = 12DB336F927890D6011B1B3F /* freeculture.json */; };
+		AE3239D64BFC21B4FE398BBA /* controversy.json in Resources */ = {isa = PBXBuildFile; fileRef = FB014ED31C24A3E89CBFBD3C /* controversy.json */; };
+		B4D3FE87D3938419BCAC7DD1 /* lexicon-supplement.txt in Resources */ = {isa = PBXBuildFile; fileRef = 736CDDD835628674574325ED /* lexicon-supplement.txt */; };
+		B8BE40944DE79C0BA4266795 /* BetterReaderApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49BBAC1A2645CC1A9F4EE8F0 /* BetterReaderApp.swift */; };
+		C8B7D2D72C97F4C48EA7BAF1 /* de_DE-dii-high.tokens.txt in Resources */ = {isa = PBXBuildFile; fileRef = 44F32CF59E08156473E81525 /* de_DE-dii-high.tokens.txt */; };
+		CA4FC99AB87F7B74C630CDCD /* CarouselPager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71CC69754C17E7422D0F35E5 /* CarouselPager.swift */; };
+		D2C39B6BFD6E5487DAD3B8E9 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D31F4E7BE7156668CA00415E /* RootView.swift */; };
+		D7127820C887A90FCD24A114 /* ClipCleanup.swift in Sources */ = {isa = PBXBuildFile; fileRef = C303694F6907321C17E95432 /* ClipCleanup.swift */; };
+		DA1DB519D562D20F6DB0BBB1 /* cathedral.json in Resources */ = {isa = PBXBuildFile; fileRef = F2728ABEA35867B0F8F87B3F /* cathedral.json */; };
+		DA2E46571CCF034F07BF87B5 /* tokens.txt in Resources */ = {isa = PBXBuildFile; fileRef = ADF4F62050A4376BC9794F3E /* tokens.txt */; };
+		E0945C9AA6B76E8377FD5695 /* de_DE-thorsten-high.tokens.txt in Resources */ = {isa = PBXBuildFile; fileRef = 080076F4B086166AF927A2F5 /* de_DE-thorsten-high.tokens.txt */; };
+		E243A1EC94213095974B8C20 /* model.int8.onnx in Resources */ = {isa = PBXBuildFile; fileRef = AF6420D3A3720D275931DA46 /* model.int8.onnx */; };
+		E2FDF37A988D6E1119307B0B /* Epub.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0B967381FAF1DA5CE8305BB /* Epub.swift */; };
+		E5CAA86FAA2A7FD674B53FE2 /* networks.json in Resources */ = {isa = PBXBuildFile; fileRef = 6E75FB65BDDDF446D10DAE50 /* networks.json */; };
+		F6DA7AAF6483CCA8C6058B8A /* intentions.json in Resources */ = {isa = PBXBuildFile; fileRef = 42DCC0E7E07F4D1F047636EA /* intentions.json */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		06870E7DA6F928F8E9B47ED3 /* ChaptersView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChaptersView.swift; sourceTree = "<group>"; };
+		080076F4B086166AF927A2F5 /* de_DE-thorsten-high.tokens.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "de_DE-thorsten-high.tokens.txt"; sourceTree = "<group>"; };
+		097E6CEB972937DF3522B1A0 /* SpeechPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechPlayer.swift; sourceTree = "<group>"; };
+		0B332CEFAC56D3D04908DA54 /* ChapterPaginator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChapterPaginator.swift; sourceTree = "<group>"; };
+		12DB336F927890D6011B1B3F /* freeculture.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = freeculture.json; sourceTree = "<group>"; };
+		1ED92EAFD4958A1FFFEE831C /* KokoroSynthesizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KokoroSynthesizer.swift; sourceTree = "<group>"; };
+		2976C220ECFE77A6CC9AA59E /* SentenceSplitter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SentenceSplitter.swift; sourceTree = "<group>"; };
+		3602EC29286533076E1A90C8 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		3697BA4A2AB2038A5177D215 /* ReaderScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderScreen.swift; sourceTree = "<group>"; };
+		40FA63A949837B61380D2E66 /* vision.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = vision.json; sourceTree = "<group>"; };
+		4113538B5D6135C037E6FD89 /* Voice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Voice.swift; sourceTree = "<group>"; };
+		42DCC0E7E07F4D1F047636EA /* intentions.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = intentions.json; sourceTree = "<group>"; };
+		434DDA55A0BD2FD6BAED5EF4 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		44F32CF59E08156473E81525 /* de_DE-dii-high.tokens.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "de_DE-dii-high.tokens.txt"; sourceTree = "<group>"; };
+		49BBAC1A2645CC1A9F4EE8F0 /* BetterReaderApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BetterReaderApp.swift; sourceTree = "<group>"; };
+		4ADD65AC263DC5950F9EC5A8 /* voices.bin */ = {isa = PBXFileReference; lastKnownFileType = archive.macbinary; path = voices.bin; sourceTree = "<group>"; };
+		5197111A396151F3CF6A159F /* AudioReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioReader.swift; sourceTree = "<group>"; };
+		5A7F68F97C354101DC6D8C31 /* PlayerOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerOverlay.swift; sourceTree = "<group>"; };
+		6E75FB65BDDDF446D10DAE50 /* networks.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = networks.json; sourceTree = "<group>"; };
+		71CC69754C17E7422D0F35E5 /* CarouselPager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarouselPager.swift; sourceTree = "<group>"; };
+		736CDDD835628674574325ED /* lexicon-supplement.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "lexicon-supplement.txt"; sourceTree = "<group>"; };
+		760A74CA6F8AF109EB92E865 /* PageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageView.swift; sourceTree = "<group>"; };
+		7FB26D44A31676DC25BD62F4 /* Shelf.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shelf.swift; sourceTree = "<group>"; };
+		881BF646091B1B1925067990 /* faust.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = faust.json; sourceTree = "<group>"; };
+		90C917631BF627E7D4706252 /* geistige.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = geistige.json; sourceTree = "<group>"; };
+		9648150A8582035CED06D1AF /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		9C60B8D19B887659FE27DE42 /* BookStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookStore.swift; sourceTree = "<group>"; };
+		ADF4F62050A4376BC9794F3E /* tokens.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = tokens.txt; sourceTree = "<group>"; };
+		AF6420D3A3720D275931DA46 /* model.int8.onnx */ = {isa = PBXFileReference; path = model.int8.onnx; sourceTree = "<group>"; };
+		BA6473D05DAAC6ECBE92081F /* CorpusBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CorpusBuilder.swift; sourceTree = "<group>"; };
+		C1CE04A38D2710BC4B879A96 /* espeak-ng-data */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "espeak-ng-data"; path = "BetterReader/Resources/espeak-ng-data"; sourceTree = SOURCE_ROOT; };
+		C303694F6907321C17E95432 /* ClipCleanup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipCleanup.swift; sourceTree = "<group>"; };
+		C856DC3B38ED4ECD10F38C93 /* WordTiming.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordTiming.swift; sourceTree = "<group>"; };
+		CC44778FFD8F5909ACBEDE80 /* ReadingProgress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingProgress.swift; sourceTree = "<group>"; };
+		CCB3560FAF906744CE871DEC /* BetterReader.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = BetterReader.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D31F4E7BE7156668CA00415E /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		DC85827C84316D972D02FBBC /* de_DE-thorsten-high.onnx */ = {isa = PBXFileReference; path = "de_DE-thorsten-high.onnx"; sourceTree = "<group>"; };
+		DC969F6095028DE27D9873C9 /* de_DE-dii-high.onnx */ = {isa = PBXFileReference; path = "de_DE-dii-high.onnx"; sourceTree = "<group>"; };
+		DFE808BD14BBD12F7AAF0C40 /* Design.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Design.swift; sourceTree = "<group>"; };
+		E081230AC010120B8693E7D4 /* massen.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = massen.json; sourceTree = "<group>"; };
+		E0B967381FAF1DA5CE8305BB /* Epub.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Epub.swift; sourceTree = "<group>"; };
+		E4D7D2487464A0622A356EA5 /* lexicon-us-en.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "lexicon-us-en.txt"; sourceTree = "<group>"; };
+		E9EFAA7B1305C7D45048AC07 /* ReaderViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderViewModel.swift; sourceTree = "<group>"; };
+		EBF95FC5D4EAF54722CDE590 /* LibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryView.swift; sourceTree = "<group>"; };
+		F0BEE2AFCFE354EE51F01555 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		F2728ABEA35867B0F8F87B3F /* cathedral.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = cathedral.json; sourceTree = "<group>"; };
+		FB014ED31C24A3E89CBFBD3C /* controversy.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = controversy.json; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		B27865FC7D3FEFBDAD89CC2B /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				495ABD963136FE46CBBA7A12 /* sherpa-onnx in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		010896B70C04766AC8A837D1 /* Voices */ = {
+			isa = PBXGroup;
+			children = (
+				DC969F6095028DE27D9873C9 /* de_DE-dii-high.onnx */,
+				44F32CF59E08156473E81525 /* de_DE-dii-high.tokens.txt */,
+				DC85827C84316D972D02FBBC /* de_DE-thorsten-high.onnx */,
+				080076F4B086166AF927A2F5 /* de_DE-thorsten-high.tokens.txt */,
+				736CDDD835628674574325ED /* lexicon-supplement.txt */,
+				E4D7D2487464A0622A356EA5 /* lexicon-us-en.txt */,
+				AF6420D3A3720D275931DA46 /* model.int8.onnx */,
+				ADF4F62050A4376BC9794F3E /* tokens.txt */,
+				4ADD65AC263DC5950F9EC5A8 /* voices.bin */,
+			);
+			path = Voices;
+			sourceTree = "<group>";
+		};
+		07DD6DDC833079F8FAF8A4EB /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				CCB3560FAF906744CE871DEC /* BetterReader.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		8FBAD897093FF84C47AB2B77 /* BetterReader */ = {
+			isa = PBXGroup;
+			children = (
+				E3F80EA5E477AE32B5166C6C /* Resources */,
+				434DDA55A0BD2FD6BAED5EF4 /* Assets.xcassets */,
+				5197111A396151F3CF6A159F /* AudioReader.swift */,
+				49BBAC1A2645CC1A9F4EE8F0 /* BetterReaderApp.swift */,
+				9C60B8D19B887659FE27DE42 /* BookStore.swift */,
+				71CC69754C17E7422D0F35E5 /* CarouselPager.swift */,
+				0B332CEFAC56D3D04908DA54 /* ChapterPaginator.swift */,
+				06870E7DA6F928F8E9B47ED3 /* ChaptersView.swift */,
+				C303694F6907321C17E95432 /* ClipCleanup.swift */,
+				BA6473D05DAAC6ECBE92081F /* CorpusBuilder.swift */,
+				DFE808BD14BBD12F7AAF0C40 /* Design.swift */,
+				E0B967381FAF1DA5CE8305BB /* Epub.swift */,
+				3602EC29286533076E1A90C8 /* Info.plist */,
+				1ED92EAFD4958A1FFFEE831C /* KokoroSynthesizer.swift */,
+				EBF95FC5D4EAF54722CDE590 /* LibraryView.swift */,
+				9648150A8582035CED06D1AF /* Models.swift */,
+				760A74CA6F8AF109EB92E865 /* PageView.swift */,
+				5A7F68F97C354101DC6D8C31 /* PlayerOverlay.swift */,
+				3697BA4A2AB2038A5177D215 /* ReaderScreen.swift */,
+				E9EFAA7B1305C7D45048AC07 /* ReaderViewModel.swift */,
+				CC44778FFD8F5909ACBEDE80 /* ReadingProgress.swift */,
+				D31F4E7BE7156668CA00415E /* RootView.swift */,
+				2976C220ECFE77A6CC9AA59E /* SentenceSplitter.swift */,
+				F0BEE2AFCFE354EE51F01555 /* SettingsView.swift */,
+				7FB26D44A31676DC25BD62F4 /* Shelf.swift */,
+				097E6CEB972937DF3522B1A0 /* SpeechPlayer.swift */,
+				4113538B5D6135C037E6FD89 /* Voice.swift */,
+				C856DC3B38ED4ECD10F38C93 /* WordTiming.swift */,
+			);
+			path = BetterReader;
+			sourceTree = "<group>";
+		};
+		E3F80EA5E477AE32B5166C6C /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				010896B70C04766AC8A837D1 /* Voices */,
+				F2728ABEA35867B0F8F87B3F /* cathedral.json */,
+				FB014ED31C24A3E89CBFBD3C /* controversy.json */,
+				C1CE04A38D2710BC4B879A96 /* espeak-ng-data */,
+				881BF646091B1B1925067990 /* faust.json */,
+				12DB336F927890D6011B1B3F /* freeculture.json */,
+				90C917631BF627E7D4706252 /* geistige.json */,
+				42DCC0E7E07F4D1F047636EA /* intentions.json */,
+				E081230AC010120B8693E7D4 /* massen.json */,
+				6E75FB65BDDDF446D10DAE50 /* networks.json */,
+				40FA63A949837B61380D2E66 /* vision.json */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		FFD205550A8D2C6A193E1CBC = {
+			isa = PBXGroup;
+			children = (
+				8FBAD897093FF84C47AB2B77 /* BetterReader */,
+				07DD6DDC833079F8FAF8A4EB /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		40598ABB337D463EA9DF20C5 /* BetterReader */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7C5B877BAEA086F2B52A1732 /* Build configuration list for PBXNativeTarget "BetterReader" */;
+			buildPhases = (
+				BEFD78E7FEDC3B47DB270306 /* Sources */,
+				F0AC444465768CDB85B24B62 /* Resources */,
+				B27865FC7D3FEFBDAD89CC2B /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = BetterReader;
+			packageProductDependencies = (
+				6F2FE6748D3579B9FEECBC9F /* sherpa-onnx */,
+			);
+			productName = BetterReader;
+			productReference = CCB3560FAF906744CE871DEC /* BetterReader.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		6A0F0599B0DDDB66685E6B58 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					40598ABB337D463EA9DF20C5 = {
+						DevelopmentTeam = JYU2BQP99R;
+						ProvisioningStyle = Manual;
+					};
+				};
+			};
+			buildConfigurationList = E842BD1D5E69331303CF043A /* Build configuration list for PBXProject "BetterReader" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = FFD205550A8D2C6A193E1CBC;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				86269DF78B02888AB45E6BDD /* XCRemoteSwiftPackageReference "sherpa-onnx" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 07DD6DDC833079F8FAF8A4EB /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				40598ABB337D463EA9DF20C5 /* BetterReader */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		F0AC444465768CDB85B24B62 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3E6B6C0CCC68FCA2E4C4CE79 /* Assets.xcassets in Resources */,
+				DA1DB519D562D20F6DB0BBB1 /* cathedral.json in Resources */,
+				AE3239D64BFC21B4FE398BBA /* controversy.json in Resources */,
+				1BD769F35457722F426320C0 /* de_DE-dii-high.onnx in Resources */,
+				C8B7D2D72C97F4C48EA7BAF1 /* de_DE-dii-high.tokens.txt in Resources */,
+				5EE849F906070AB6568DDA56 /* de_DE-thorsten-high.onnx in Resources */,
+				E0945C9AA6B76E8377FD5695 /* de_DE-thorsten-high.tokens.txt in Resources */,
+				62D0C792AB129BF464F5E007 /* espeak-ng-data in Resources */,
+				97D5D378105BBA9B2D519A37 /* faust.json in Resources */,
+				A6B16B618468C1E4E8097E90 /* freeculture.json in Resources */,
+				2DAC4F8F98067A781448FCC2 /* geistige.json in Resources */,
+				F6DA7AAF6483CCA8C6058B8A /* intentions.json in Resources */,
+				B4D3FE87D3938419BCAC7DD1 /* lexicon-supplement.txt in Resources */,
+				06B18C586663C472555317AF /* lexicon-us-en.txt in Resources */,
+				01578CD080AAB9BC8AD69E3D /* massen.json in Resources */,
+				E243A1EC94213095974B8C20 /* model.int8.onnx in Resources */,
+				E5CAA86FAA2A7FD674B53FE2 /* networks.json in Resources */,
+				DA2E46571CCF034F07BF87B5 /* tokens.txt in Resources */,
+				732E2CE2526043102C5D5519 /* vision.json in Resources */,
+				A451F99B80BC4A976554817B /* voices.bin in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		BEFD78E7FEDC3B47DB270306 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				776E6F96BAD05A9F89AA0AD8 /* AudioReader.swift in Sources */,
+				B8BE40944DE79C0BA4266795 /* BetterReaderApp.swift in Sources */,
+				641B537EC82AB71D29F0CB4D /* BookStore.swift in Sources */,
+				CA4FC99AB87F7B74C630CDCD /* CarouselPager.swift in Sources */,
+				3AE0384E95C0FC56291B8D1F /* ChapterPaginator.swift in Sources */,
+				28EB7A40729530C0F6076BFC /* ChaptersView.swift in Sources */,
+				D7127820C887A90FCD24A114 /* ClipCleanup.swift in Sources */,
+				9C1A5AA29E5EB7C38789323D /* CorpusBuilder.swift in Sources */,
+				91C8CFF0AC984325353FE858 /* Design.swift in Sources */,
+				E2FDF37A988D6E1119307B0B /* Epub.swift in Sources */,
+				2464D8E042CC14174E084630 /* KokoroSynthesizer.swift in Sources */,
+				3318CA7C8ED1291DC93B4CD7 /* LibraryView.swift in Sources */,
+				A611AB00F7F41053CD6535CF /* Models.swift in Sources */,
+				72FC1ED621DCD844D7E00B06 /* PageView.swift in Sources */,
+				244CF57AA4675746BA373E1A /* PlayerOverlay.swift in Sources */,
+				4F2729662C47B4C3B7157E6A /* ReaderScreen.swift in Sources */,
+				1ED4751F525AA5FF8ED4E8CF /* ReaderViewModel.swift in Sources */,
+				0E8495964BFC76F51188B6CD /* ReadingProgress.swift in Sources */,
+				D2C39B6BFD6E5487DAD3B8E9 /* RootView.swift in Sources */,
+				59F0B317E60E68F50B2F188F /* SentenceSplitter.swift in Sources */,
+				522A067527B6EC1D58B917EE /* SettingsView.swift in Sources */,
+				923558532CF278B7372F310E /* Shelf.swift in Sources */,
+				78EA609C0027AE80B2E1F2F2 /* SpeechPlayer.swift in Sources */,
+				2B4B04E0C6A20C6D7E85244F /* Voice.swift in Sources */,
+				51FCC0FEC0FC88BCE23E6A48 /* WordTiming.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		188D2C1693985E2EC4A5511C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = BetterReader/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.julianwohlleber.acimreader;
+				PRODUCT_NAME = betterReader;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		4724CF21A5913D208E20C3B8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Manual;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = JYU2BQP99R;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		8CDEDACF43958E7A1795A305 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = BetterReader/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.julianwohlleber.acimreader;
+				PRODUCT_NAME = betterReader;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		DA2E9282E6C51FAD08A56511 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Manual;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = JYU2BQP99R;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		7C5B877BAEA086F2B52A1732 /* Build configuration list for PBXNativeTarget "BetterReader" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8CDEDACF43958E7A1795A305 /* Debug */,
+				188D2C1693985E2EC4A5511C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		E842BD1D5E69331303CF043A /* Build configuration list for PBXProject "BetterReader" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DA2E9282E6C51FAD08A56511 /* Debug */,
+				4724CF21A5913D208E20C3B8 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		86269DF78B02888AB45E6BDD /* XCRemoteSwiftPackageReference "sherpa-onnx" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/k2-fsa/sherpa-onnx";
+			requirement = {
+				kind = exactVersion;
+				version = 1.13.8;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		6F2FE6748D3579B9FEECBC9F /* sherpa-onnx */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 86269DF78B02888AB45E6BDD /* XCRemoteSwiftPackageReference "sherpa-onnx" */;
+			productName = "sherpa-onnx";
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 6A0F0599B0DDDB66685E6B58 /* Project object */;
+}

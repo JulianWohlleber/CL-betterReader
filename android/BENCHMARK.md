@@ -7,8 +7,8 @@ accelerator worth the name. Android 14, `arm64-v8a`.
 Reproduce any of it with the benchmark that ships in the app:
 
 ```
-adb shell am start -n com.julianwohlleber.acimreader/.BenchmarkActivity --es kind supertonic
-adb logcat -s ACIMBench:I
+adb shell am start -n com.julianwohlleber.betterreader/.BenchmarkActivity --es kind supertonic
+adb logcat -s ReaderBench:I
 ```
 
 The sentences are a ladder taken from the book itself, at the word counts that
@@ -165,8 +165,8 @@ Measured, not judged. `AudioTrack.getUnderrunCount()` counts every time the
 track ran dry; across a run of sentences it must not move.
 
 ```
-adb shell am start -n com.julianwohlleber.acimreader/.PlaybackCheckActivity --ei from 300 --ei count 5
-adb logcat -s ACIMCheck:I
+adb shell am start -n com.julianwohlleber.betterreader/.PlaybackCheckActivity --ei from 300 --ei count 5
+adb logcat -s ReaderCheck:I
 ```
 
 ```
@@ -361,7 +361,7 @@ emulator -avd kompakt -no-window -gpu swiftshader_indirect
   extracted in 332 ms. `Thorsten (Deutsch) ready in 491 ms, sampleRate=22050
   speakers=1 threads=4`. **German synthesis works**, which is the thing 2.0.2
   could not do.
-- *A Course in Miracles*: 32 chapters, 18 495 sentences — matches §4 exactly.
+- The English book of the time: 32 chapters, 18 495 sentences — matches §4 exactly.
   `Lessac (English) ready in 537 ms`.
 - Seven sentences of each streamed with `underruns=0` throughout.
 - Four threads, not two: `threadCount()` used to be
@@ -469,7 +469,7 @@ RTF:
 sentence 10 through 48, through the speaker:
 
 ```
-12-25 11:31:53.526 D/ACIMReader: sentence 48 starts, queued=1 underruns=0
+12-25 11:31:53.526 D/BetterReader: sentence 48 starts, queued=1 underruns=0
 ```
 
 `AudioTrack.getUnderrunCount()` **stayed at 0 for every one of the 38
@@ -481,7 +481,7 @@ work; this is the hardware saying it did.
 
 | book | length | sentences | underruns |
 |---|---|---|---|
-| ACIM, English, from sentence 30 | 3:00 | 53 | 0 |
+| English prose, from sentence 30 | 3:00 | 53 | 0 |
 | Faust I, from sentence 195 | 1:50 | 25 | **1** |
 
 At 11:55:36 the track did `pause()` then `flush()` — `SpeechPlayer.reset()`
@@ -490,7 +490,7 @@ it lasted **0.42 s, 1.4 s and 1.8 s**. `LOOK_AHEAD` counts sentences, not
 seconds: three short lines in a row leave about two seconds of audio ahead
 while each still pays the fixed per-synthesis cost the ladder above shows does
 not shrink with the text — 3 words costs 0.70 s of compute for 1.06 s of
-audio. Verse in short lines is where Faust lives; ACIM's prose never reaches
+audio. Verse in short lines is where Faust lives; the prose of the English book never reaches
 it. The remedy is to measure the look-ahead in queued seconds rather than in
 sentences. Not built.
 

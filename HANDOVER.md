@@ -7,7 +7,7 @@ holds the traps and the invariants, and should be read before touching the
 audio path or the reading view. This file holds the *state*.
 
 Repository: https://github.com/JulianWohlleber/CL-betterReader
-Working copy on the machine this was built on: `/Users/julianwohlleber/ACIM-Reader`
+Working copy on the machine this was built on: `/Users/julianwohlleber/betterReader`
 
 ## 1. What exists
 
@@ -15,7 +15,7 @@ Three things, in three states.
 
 | | What it is | State |
 |---|---|---|
-| **iOS** | SwiftUI reader, Kokoro-82M + Piper through sherpa-onnx. `ACIMAudio/` | **Works.** Installed on the owner's iPhone, last from `00b1cbc`. |
+| **iOS** | SwiftUI reader, Kokoro-82M + Piper through sherpa-onnx. `BetterReader/` | **Works.** Installed on the owner's iPhone, last from `00b1cbc`. |
 | **Android (phone)** | Compose reader, Supertonic through sherpa-onnx. `android/` | **Worked in November** on a Nokia G22. Not rebuilt since; no phone attached to this machine now. |
 | **Android (e-ink)** | A build for the Mudita Kompakt. `android/eink/` | **Built, not yet on the device.** APK ready to sideload; runs end to end on an emulator at the Kompakt's geometry. §5. |
 
@@ -30,7 +30,7 @@ list as the current one.
 
 - **A library, not an app with a book in it.** `Shelf.swift` holds the books,
   `LibraryView.swift` is the floor the app stands on, and a book opens out of
-  its own cover. *A Course in Miracles* and *Faust I* ship with it.
+  its own cover. Nine free books ship with it (§5.13).
 - **EPUB import.** `Epub.swift` (1 080 lines, and the hardest part of the
   codebase) reads the container, the OPF and either TOC flavour, and falls back
   to a structure scan for books that declare none — which is how a scanned
@@ -94,9 +94,9 @@ cd android && ./tools/fetch-voice.sh       # Supertonic, 92 MB, for :app
 cd android && ./tools/fetch-eink-voices.sh # four piper voices, 63 MB each, for :eink
 ```
 
-`android/eink/` also needs `acim.json`, `faust.json` and `espeak-ng-data` from
-`ACIMAudio/Resources/`, which `Tools/fetch-voices.sh` provides and the Gradle
-build copies in itself.
+`android/eink/` also needs the books and `espeak-ng-data` from
+`BetterReader/Resources/`. The books are in the repository, `Tools/fetch-voices.sh`
+provides the tables, and the Gradle build copies both in itself.
 
 Also absent from this machine as of today: **a JDK**. `java -version` fails,
 though `openjdk`, `openjdk@17` and `openjdk@21` are installed under Homebrew
@@ -175,7 +175,7 @@ on a four-core A53 — it is now `max(1, min(4, cores))`.
 
 ### 5.3 What is measured, and what is not
 
-Measured, on an arm64 emulator at the Kompakt's geometry: both books parse,
+Measured, on an arm64 emulator at the Kompakt's geometry: both books of the time parse,
 both voices load (≈ 0.5 s), German and English synthesis both run,
 `underruns=0` across every run, the self-test screen works end to end. That
 proves the path. **It says nothing about speed** — the host is an M1.
@@ -311,7 +311,7 @@ tools/fetch-eink-voices.sh   # the four piper voices, not in the repository
 ```
 
 The APK lands at `android/eink/build/outputs/apk/release/eink-release.apk`,
-299 MB — four 63 MB voices and two books. It is signed with the debug key, so
+about 300 MB — four 63 MB voices and the books. It is signed with the debug key, so
 it installs by sideload and will not update over a differently signed copy.
 
 ### 5.6 What the device said, once it was on the device
@@ -513,7 +513,7 @@ story. Three runs on the phone:
 | book | length | sentences | underruns |
 |---|---|---|---|
 | Faust I, from sentence 10 | 2:34 | 38 | **0** |
-| ACIM, English, from sentence 30 | 3:00 | 53 | **0** |
+| English prose, from sentence 30 | 3:00 | 53 | **0** |
 | Faust I, from sentence 195 | 1:50 | 25 | **1** |
 
 The one underrun is diagnosed, not a mystery. At 11:55:36 the track did
@@ -524,7 +524,7 @@ not *seconds*: three short lines in a row is a look-ahead of about two seconds
 of audio, while each one still pays the fixed per-synthesis cost that the
 ladder shows does not shrink with the text (3 words = 1.06 s of audio for
 0.70 s of compute). Dramatic verse in short lines is exactly where Faust lives,
-and prose is why ACIM never hit it.
+and prose is why the English book never hit it.
 
 **Not caused by the audio-focus work** — that adds nothing per sentence. It is
 a property the look-ahead always had.
@@ -535,7 +535,7 @@ change about something else.
 
 ### 5.11 Books and Articles, 26.12.2026
 
-The library has two tabs. **Books** are the two that ship; **Articles** arrive
+The library has two tabs. **Books** are those that ship; **Articles** arrive
 as EPUBs from betterWeb (`~/betterWeb`), the owner's own read-later server.
 `Kind` in `Shelf.kt` is the tag. `Epub.kt` in `:core` reads well-formed EPUBs
 only, text without pictures. `Articles.kt` keeps the copy of the server's list,
@@ -559,7 +559,7 @@ only, text without pictures. `Articles.kt` keeps the copy of the server's list,
   in `eink/build.gradle.kts`. After a build, check:
   `unzip -l eink-release.apk | grep phontab`.
 - **Books can be sent too** (1.2, 27.12.2026). The server's list says
-  `kind: "book"`; those stand under Books after the two that ship, can be
+  `kind: "book"`; those stand under Books after those that ship, can be
   removed like articles, and are read in the article layout, because only that
   one sets headings. `spec.file != null` is what tells a sent book from a
   shipped one. Installed on the phone; no sent book has been opened there yet.
@@ -612,6 +612,36 @@ half size as well, which is what the recents list uses.
 Not done, and not asked for: `:app`, the ordinary-phone build, still has no
 icon. It would want a different one — the Mudita frame is this launcher's
 grammar, not Android's.
+
+### 5.13 A new name everywhere, and new books, 27.12.2026
+
+The owner asked for three things: the old project name gone from the folder and
+from all text, the first book taken out, and a few intellectually strong free
+books about technology, creativity, art and communication in the basic version.
+
+- **The name.** The folder is `~/betterReader`, the iOS sources and target
+  `BetterReader`, the Android packages `com.julianwohlleber.betterreader`. The
+  repository on GitHub had the right name already.
+- **Kept on purpose:** the iOS bundle id, which the signing profile and
+  everything the reader has on the iPhone hang off, and the names under which
+  settings and reading positions are stored (`acim.…`). Both are invisible, and
+  changing them would lose data. The branches `vibe/acim-*` keep their names too.
+- **`:app` has a new application id.** The phone build installs beside an old
+  copy rather than over it. `:eink` always had its own id and updates in place.
+- **The books:** the list and the licences are in the README, the reasons for
+  the choice at the top of `Tools/build_books.py`. The first book and its corpus
+  builder are deleted; both are in the history before this change.
+- `:app` still reads one book, now the first on the shelf.
+- **Speech lexicon:** `lexicon-supplement.txt` is built from all English books.
+- **Checked on the Android 12 emulator**, updated from the version before: all
+  nine books open, a German and an English one are read aloud with
+  `underruns=0`, *Faust I* kept its place. The iOS app builds and has not been
+  run. `:eink` is 1.3 and is not on the Kompakt yet.
+- **After deleting `.build/` the iOS build may not come back** under Xcode 27.3:
+  unpacking the macOS half of onnxruntime fails with "symlink 'Resources'
+  points to a nonexistent target". Copying `SourcePackages` from an older folder
+  under `~/Library/Developer/Xcode/DerivedData/` into `.build/dd-device/` and
+  correcting the paths in its `workspace-state.json` was what helped.
 
 ## 6. Loose ends, none of them urgent
 

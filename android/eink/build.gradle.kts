@@ -9,7 +9,7 @@ plugins {
 }
 
 /**
- * The two books and the espeak-ng phoneme tables, out of the resources the iOS
+ * The books and the espeak-ng phoneme tables, out of the resources the iOS
  * target already carries.
  *
  * Copied rather than pointed at: that folder also holds the ~300 MB of Kokoro
@@ -47,8 +47,8 @@ abstract class SharedAssets : DefaultTask() {
 
 val prepareSharedAssets by tasks.registering(SharedAssets::class) {
     description = "Copies the books and the espeak-ng tables out of the shared iOS resources."
-    val resources = layout.projectDirectory.dir("../../ACIMAudio/Resources")
-    books.from(resources.file("acim.json"), resources.file("faust.json"))
+    val resources = layout.projectDirectory.dir("../../BetterReader/Resources")
+    books.from(fileTree(resources) { include("*.json") })
     tables.set(resources.dir("espeak-ng-data"))
 }
 
@@ -60,15 +60,15 @@ val prepareSharedAssets by tasks.registering(SharedAssets::class) {
 // paper screen imposes contradicts the phone view: no swipes, no animation, no
 // grey, no marker moving thirty times a second. `:core` holds what they share.
 android {
-    namespace = "com.julianwohlleber.acimreader.eink"
+    namespace = "com.julianwohlleber.betterreader.eink"
     compileSdk = 35
 
     defaultConfig {
         applicationId = "com.julianwohlleber.betterreader.eink"
         minSdk = 26
         targetSdk = 34
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "1.3"
         // Both, because the target device's ABI list has not been read off it.
         // A 32-bit-only system would simply refuse an arm64-only APK, and the
         // second ABI costs 22 MB against an install that cannot be retried

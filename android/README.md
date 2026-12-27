@@ -1,11 +1,11 @@
-# ACIM Reader (Android)
+# betterReader (Android)
 
-The same reader as the iOS app in `ACIMAudio/`, built again rather than ported:
+The same reader as the iOS app in `BetterReader/`, built again rather than ported:
 Compose instead of SwiftUI, `AudioTrack` instead of `AVAudioEngine`. It reads
-*A Course in Miracles* aloud with a neural voice running entirely on the phone —
+one book, the first on the shelf, aloud with a neural voice running entirely on the phone —
 no network, no account. There is no `INTERNET` permission in the manifest.
 
-What carries over unchanged is the **data** — `ACIMAudio/Resources/acim.json`,
+What carries over unchanged is the **data** — `BetterReader/Resources/*.json`,
 read straight out of the iOS resources folder so there is one copy in the
 repository — and the **design**: one sentence per clip, look-ahead synthesis
 with in-flight coalescing, gapless queueing, speech-window word timing. Those
@@ -64,7 +64,7 @@ their own ink.
 ```
 data/
   Models.kt          sentences (global index = audio position), paragraphs, sections, chapters
-  Corpus.kt          acim.json -> the flat model; sentence splitting with ICU BreakIterator
+  Corpus.kt          a book's json -> the flat model; sentence splitting with ICU BreakIterator
   BookCache.kt       the parsed book, flattened, so six seconds of ICU is paid once
   VoiceAssets.kt     model files out of the APK and onto disk, where onnxruntime can mmap them
 audio/
@@ -77,7 +77,7 @@ audio/
   AudioReader.kt     look-ahead, in-flight coalescing, seek, the position of record
   Voice.kt           three voices, chosen by measured pitch
 ui/
-  Design.kt          the Rams tokens, ported value for value from ACIMAudio/Design.swift
+  Design.kt          the Rams tokens, ported value for value from BetterReader/Design.swift
   ChapterPaginator.kt  the chapter measured into page-sized groups of real line boxes
   MarkedPage.kt      four strengths and the marker; watches the reader directly
   ReaderScreen.kt    heading, pager, control strip
@@ -125,14 +125,14 @@ settle by opinion anyway. Two activities measure it:
 
 ```
 # RTF per sentence length, engine load, and speaker pitch
-adb shell am start -n com.julianwohlleber.acimreader/.BenchmarkActivity \
+adb shell am start -n com.julianwohlleber.betterreader/.BenchmarkActivity \
   --es kind supertonic --ei threads 4 --ez speakers true
 
 # plays a run of sentences and reports AudioTrack underruns
-adb shell am start -n com.julianwohlleber.acimreader/.PlaybackCheckActivity \
+adb shell am start -n com.julianwohlleber.betterreader/.PlaybackCheckActivity \
   --ei from 0 --ei count 6
 
-adb logcat -s ACIMBench:I ACIMCheck:I ACIMReader:D
+adb logcat -s ReaderBench:I ReaderCheck:I BetterReader:D
 ```
 
 `underruns=0` across a run is the hardware's own statement that the reading was
@@ -141,9 +141,6 @@ the missing phonemiser was found.
 
 ## Known gaps
 
-- The shipped `acim.json` is the **Text only** (32 chapters). `Tools/build_corpus.py`
-  can produce the Workbook and Manual as well; the reader will show whatever the
-  file contains.
 - Supertonic's styles have no per-voice pace correction, unlike the Kokoro ones
   which were calibrated in words per minute. All three use 1.0.
 - Paragraphs are set with an indented first line rather than a gap: Compose has

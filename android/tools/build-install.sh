@@ -47,4 +47,4 @@ for serial in $DEVICES; do
   echo "==> Installing on $serial"
   "$ADB" -s "$serial" install -r "$APK"
 done
-echo "==> Done. Open ACIM on the phone."
+echo "==> Done. Open betterReader on the phone."
