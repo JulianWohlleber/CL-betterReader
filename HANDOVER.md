@@ -53,7 +53,8 @@ list as the current one.
 - **Five voices**: three English from Kokoro (Clara, Arthur, Ellis) and two
   German Piper models (Dii, Thorsten). German books get a German voice.
 
-Everything runs on the phone. There is no network call anywhere in either app.
+The voice runs on the phone. What does use the network is in the README's
+opening: covers on iOS, sent articles and books on the e-ink app.
 
 ## 3. Branches
 
@@ -618,7 +619,8 @@ books about technology, creativity, art and communication in the basic version.
 - **Checked on the Android 12 emulator**, updated from the version before: all
   nine books open, a German and an English one are read aloud with
   `underruns=0`, *Faust I* kept its place. The iOS app builds and has not been
-  run. `:eink` is 1.3 and is not on the Kompakt yet.
+  run. `:eink` 1.3 has been on the Kompakt
+  since 28.12.2026, installed over 1.2; only the library was looked at there.
 - **After deleting `.build/` the iOS build may not come back** under Xcode 27.3:
   unpacking the macOS half of onnxruntime fails with "symlink 'Resources'
   points to a nonexistent target". Copying `SourcePackages` from an older folder
