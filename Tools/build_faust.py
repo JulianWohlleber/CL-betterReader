@@ -24,7 +24,7 @@ import sys
 import urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-OUT = ROOT / "ACIMAudio/Resources/faust.json"
+OUT = ROOT / "BetterReader/Resources/faust.json"
 API = "https://de.wikisource.org/w/api.php"
 PREFIX = "Seite:Faust I (Goethe) "
 

@@ -25,7 +25,7 @@
 # rather than saving it — it is here for speed only. The espeak-ng phoneme
 # tables are *not* fetched per voice: each archive carries its own 18 MB copy,
 # and the 1.8 MB trimmed set the iOS target already uses
-# (`ACIMAudio/Resources/espeak-ng-data`, pulled by `Tools/fetch-voices.sh`)
+# (`BetterReader/Resources/espeak-ng-data`, pulled by `Tools/fetch-voices.sh`)
 # was checked against both languages and serves all four voices.
 set -euo pipefail
 
@@ -64,7 +64,7 @@ for entry in "${VOICES[@]}"; do
   rm -rf "$TMP/$release" "$TMP/$release.tar.bz2"
 done
 
-if [[ ! -s "$ROOT/ACIMAudio/Resources/espeak-ng-data/phontab" ]]; then
+if [[ ! -s "$ROOT/BetterReader/Resources/espeak-ng-data/phontab" ]]; then
   echo "==> espeak-ng tables missing; running Tools/fetch-voices.sh for them."
   "$ROOT/Tools/fetch-voices.sh"
 fi

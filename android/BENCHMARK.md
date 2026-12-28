@@ -7,8 +7,8 @@ accelerator worth the name. Android 14, `arm64-v8a`.
 Reproduce any of it with the benchmark that ships in the app:
 
 ```
-adb shell am start -n com.julianwohlleber.acimreader/.BenchmarkActivity --es kind supertonic
-adb logcat -s ACIMBench:I
+adb shell am start -n com.julianwohlleber.betterreader/.BenchmarkActivity --es kind supertonic
+adb logcat -s ReaderBench:I
 ```
 
 The sentences are a ladder taken from the book itself, at the word counts that
@@ -165,8 +165,8 @@ Measured, not judged. `AudioTrack.getUnderrunCount()` counts every time the
 track ran dry; across a run of sentences it must not move.
 
 ```
-adb shell am start -n com.julianwohlleber.acimreader/.PlaybackCheckActivity --ei from 300 --ei count 5
-adb logcat -s ACIMCheck:I
+adb shell am start -n com.julianwohlleber.betterreader/.PlaybackCheckActivity --ei from 300 --ei count 5
+adb logcat -s ReaderCheck:I
 ```
 
 ```
@@ -231,9 +231,11 @@ back out from under a finger already moving it.
 
 ## 8. Choosing an engine for the Mudita Kompakt, December 2026
 
-The Kompakt is a 4 × Cortex-A53 phone and it is not attached to this machine.
-Everything in §1–§7 was measured on a Nokia G22 with a cable. This section is
-how the engine was chosen anyway, and how far the choice can be trusted.
+The Kompakt was not attached to this machine while the engine was being chosen.
+Everything in §1–§7 was measured on a Nokia G22 with a cable. §8.1–§8.8 are how
+the engine was chosen without the target phone, and how far that choice could be
+trusted at the time. **§8.9 is the phone itself, on a cable, on 25.12.2026.** Where
+the two disagree, §8.9 wins.
 
 ### 8.1 sherpa-onnx 1.13.8 has an Android AAR, and it has espeak-ng
 
@@ -308,6 +310,9 @@ above: ≈ 0.30–0.49. Scaling again for 4 × A53 at 2.0 GHz against 2 × A75 +
 measurements; the second leg is arithmetic. It is not a measurement and it is
 not treated as one — which is why the self-test screen exists.
 
+> Measured afterwards on the phone: **0.621 English, 0.609 German**. The
+> extrapolation held, in the middle of its own band. §8.9.
+
 ### 8.4 Sound quality, measured
 
 By `CLAUDE.md`'s three-fact test for a vocoder artefact. DC offset relative to
@@ -356,7 +361,7 @@ emulator -avd kompakt -no-window -gpu swiftshader_indirect
   extracted in 332 ms. `Thorsten (Deutsch) ready in 491 ms, sampleRate=22050
   speakers=1 threads=4`. **German synthesis works**, which is the thing 2.0.2
   could not do.
-- *A Course in Miracles*: 32 chapters, 18 495 sentences — matches §4 exactly.
+- The English book of the time: 32 chapters, 18 495 sentences — matches §4 exactly.
   `Lessac (English) ready in 537 ms`.
 - Seven sentences of each streamed with `underruns=0` throughout.
 - Four threads, not two: `threadCount()` used to be
@@ -394,3 +399,120 @@ The ghosting policy: a full-screen black frame every 12 partial refreshes.
 Nobody has watched this screen ghost. The interval is a guess with a dial next
 to it in the settings, and `Panel.kt` says so in its own header. Everything else
 in this section is a number from a measurement; that one is not.
+
+### 8.9 The phone itself, on a cable, 25.12.2026
+
+Everything above this point was chosen without the target device. On
+25.12.2026 the owner put the Kompakt on USB and turned on debugging, so this
+subsection replaces the arithmetic with readings.
+
+**What the phone is.** Read with `adb shell getprop` and `/proc/cpuinfo`, not
+from a spec sheet.
+
+| | |
+|---|---|
+| model | Mudita Kompakt, `ro.build.display.id` **MuditaOS K 2.0.0** |
+| Android | **12 (API 31)**, security patch 2026-11-16 |
+| SoC | MediaTek **MT6761V/WBB** (Helio A22) |
+| cores | `CPU part 0xd03` × 4 — **Cortex-A53 ×4** |
+| max clock | **2 001 000 kHz = 2.0 GHz** |
+| ABIs | arm64-v8a, armeabi-v7a, armeabi |
+| RAM | 2.86 GB total, 1.35 GB available |
+| screen | 480 × 800 at density 213 → **601 × 361 dp** |
+| navigation bar | **none** — `dumpsys window` has no NavigationBar window; the phone has physical keys |
+| free storage | 6.4 GB |
+
+Three guesses the project had been carrying are now facts: it really is four
+A53, they really do run at 2.0 GHz, and Android 12 was the right emulator to
+check against (§8.6 had first been run on Android 15 and was redone).
+
+**Speed.** The app's own self-test, same ladder as everywhere else in this
+file, `PaperSelfTest` in logcat. Threads on "auto", which picks 4.
+
+| voice | threads | mean RTF | worst sentence | load | unpack |
+|---|---|---|---|---|---|
+| en_US-lessac-medium | 4 (auto) | **0.621** | 0.765 | 5550 ms | 8 ms |
+| de_DE-thorsten-medium | 4 (auto) | **0.609** | 0.708 | 5143 ms | 1278 ms |
+| de_DE-thorsten-medium | 2 | 0.782 | 0.907 | 5117 ms | — |
+| de_DE-thorsten-medium | 1 | **1.363** | 1.583 | 5134 ms | — |
+
+The German ladder in full, 4 threads — words, audio seconds, compute seconds,
+RTF:
+
+| words | audio | compute | RTF |
+|---|---|---|---|
+| 3 | 1.06 | 0.70 | 0.666 |
+| 7 | 1.70 | 1.20 | 0.708 |
+| 7 | 1.85 | 1.21 | 0.657 |
+| 15 | 3.85 | 2.24 | 0.580 |
+| 19 | 4.57 | 2.70 | 0.591 |
+| 19 | 5.88 | 3.46 | 0.589 |
+| **total** | **18.90** | **11.52** | **0.609** |
+
+**What these numbers say.**
+
+1. The extrapolated 0.4–0.8 was right, and landed mid-band. German is a shade
+   faster than English on the same model size, which is the opposite of what
+   one might fear from the longer words.
+2. Even the worst single sentence, 0.765, leaves a quarter of the sentence's
+   own duration as headroom. Short sentences are the tight ones — 0.666 and
+   0.708 at the top of the ladder — because the fixed per-call cost does not
+   shrink with the text. That is exactly the shape the look-ahead covers.
+3. **One thread is 1.363 and would stall.** Four threads are not a convenience
+   on this phone, they are the condition. If anything ever competes for the
+   four cores — a sync, an indexer, a second app synthesising — the margin is
+   gone. This is the number to watch, not the mean.
+4. Loading the model costs ~5.1–5.6 s, once per voice per session. The first
+   German run also paid 1278 ms to unpack its assets; after that, 8 ms.
+
+**Gapless, on the phone.** Faust I read aloud for 2 min 34 s, 38 sentences,
+sentence 10 through 48, through the speaker:
+
+```
+12-25 11:31:53.526 D/BetterReader: sentence 48 starts, queued=1 underruns=0
+```
+
+`AudioTrack.getUnderrunCount()` **stayed at 0 for every one of the 38
+sentences**, and `queued=1` throughout — the look-ahead always had the next
+sentence finished before the current one ended. The RTF number says this should
+work; this is the hardware saying it did.
+
+**And one run where it did not.** Two further runs the same afternoon:
+
+| book | length | sentences | underruns |
+|---|---|---|---|
+| English prose, from sentence 30 | 3:00 | 53 | 0 |
+| Faust I, from sentence 195 | 1:50 | 25 | **1** |
+
+At 11:55:36 the track did `pause()` then `flush()` — `SpeechPlayer.reset()`
+from `AudioReader.drained()`, so it really ran dry. The three sentences before
+it lasted **0.42 s, 1.4 s and 1.8 s**. `LOOK_AHEAD` counts sentences, not
+seconds: three short lines in a row leave about two seconds of audio ahead
+while each still pays the fixed per-synthesis cost the ladder above shows does
+not shrink with the text — 3 words costs 0.70 s of compute for 1.06 s of
+audio. Verse in short lines is where Faust lives; the prose of the English book never reaches
+it. The remedy is to measure the look-ahead in queued seconds rather than in
+sentences. Not built.
+
+A calendar reminder from the owner's own assistant appeared over the app
+mid-run. The reading continued underneath it without a gap.
+
+**Media keys, on the phone.** `input keyevent 127` paused it: sentence 48 was
+the last one, nothing followed in the next 8 s. The framework media session
+from `PlaybackService` works on the real device, not just the emulator.
+
+**Audio focus, measured.** `AudioFocus.kt` was added afterwards, so the
+reading yields the speaker. On the phone, against VLC playing a pushed test
+tone: the request shows up in `dumpsys audio` as `gain: GAIN`,
+`flags: PAUSES_ON_DUCKABLE_LOSS`; VLC took the focus at 11:41:46 and the
+reading's last sentence began at 11:41:48, then nothing; when the tone ended it
+**did not** resume by itself, which is right for a permanent loss; pressing
+play took the focus back. On an Android 12 emulator, with a simulated incoming
+call — the transient case no phone can be made to perform on demand — the
+reading stopped while `telecom` held `GAIN_TRANSIENT` and **resumed by itself**
+when the call ended, a 21-second hole in the log at 11:47:22 → 11:47:43. With
+the book closed during the call, nothing resumed afterwards.
+
+**What is still not measured.** Ghosting (§8.8). Battery over a long read.
+Behaviour when the four cores are busy with something else.
+

@@ -11,7 +11,7 @@ plugins {
 // here rather than duplicating is what keeps one measured audio path instead of
 // two that drift.
 android {
-    namespace = "com.julianwohlleber.acimreader.core"
+    namespace = "com.julianwohlleber.betterreader.core"
     compileSdk = 35
 
     defaultConfig {

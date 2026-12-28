@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Fetches the Kokoro v1.0 int8 TTS model (English-only subset) into ACIMAudio/Resources/Voices/.
+# Fetches the Kokoro v1.0 int8 TTS model (English-only subset) into BetterReader/Resources/Voices/.
 set -euo pipefail
 
 URL="https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-int8-multi-lang-v1_0.tar.bz2"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-DEST="$ROOT/ACIMAudio/Resources/Voices"
+DEST="$ROOT/BetterReader/Resources/Voices"
 FILES=(model.int8.onnx voices.bin tokens.txt lexicon-us-en.txt)
 
 missing=0
@@ -64,7 +64,7 @@ ls -lh "$DEST"
 # The full set is 18 MB of dictionaries for forty-odd languages; this app reads
 # two, so only those are kept and the rest is dropped. Taken from the thorsten
 # package, which carries a complete copy.
-ESPEAK="$ROOT/ACIMAudio/Resources/espeak-ng-data"
+ESPEAK="$ROOT/BetterReader/Resources/espeak-ng-data"
 if [[ ! -f "$ESPEAK/en_dict" ]]; then
   echo "==> Preparing espeak-ng data..."
   tmp="$(mktemp -d)"

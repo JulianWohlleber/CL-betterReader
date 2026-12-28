@@ -14,7 +14,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "ACIMReader"
+rootProject.name = "BetterReader"
 include(":core")
 include(":app")
 include(":eink")

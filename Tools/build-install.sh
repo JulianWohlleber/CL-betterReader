@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build ACIM Reader for a physical iPhone, sign it with the team's Xcode-managed
+# Build betterReader for a physical iPhone, sign it with the team's Xcode-managed
 # wildcard profile, and install it.
 #
 # Xcode refuses to consume an Xcode-managed profile under manual signing, and
@@ -10,6 +10,8 @@
 set -euo pipefail
 
 TEAM="JYU2BQP99R"
+# The id from before the app was called betterReader. It stays: the signing
+# profile and the reader's own books and positions on the phone hang off it.
 BUNDLE_ID="com.julianwohlleber.acimreader"
 DEVICE="${1:-}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -56,7 +58,7 @@ echo "==> Profile: $(basename "$PROFILE")"
 # --- 2. build (unsigned) -----------------------------------------------------
 echo "==> Building..."
 mkdir -p "$(dirname "$DD")"
-xcodebuild -project ACIMAudio.xcodeproj -scheme ACIMAudio -configuration Debug \
+xcodebuild -project BetterReader.xcodeproj -scheme BetterReader -configuration Debug \
   -destination 'generic/platform=iOS' -derivedDataPath "$DD" \
   CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
   build > "$DD.log" 2>&1 || { tail -40 "$DD.log"; exit 1; }
@@ -95,7 +97,7 @@ echo "==> Signing..."
 # container is always signed after its contents.
 #
 # Not just Frameworks/: Xcode 16 splits a Debug build into a thin launcher plus
-# ACIM.debug.dylib, and that dylib lands at the bundle ROOT. Left unsigned,
+# betterReader.debug.dylib, and that dylib lands at the bundle ROOT. Left unsigned,
 # dyld refuses the whole app at launch with "missing code signature" — the app
 # installs fine and dies the moment you tap it.
 while IFS= read -r nested; do
@@ -111,4 +113,4 @@ codesign --verify --verbose=2 "$APP"
 # --- 4. install --------------------------------------------------------------
 echo "==> Installing onto $DEVICE ..."
 xcrun devicectl device install app --device "$DEVICE" "$APP"
-echo "==> Done. Open 'ACIM' on the iPhone."
+echo "==> Done. Open 'betterReader' on the iPhone."

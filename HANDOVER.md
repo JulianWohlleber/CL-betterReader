@@ -7,7 +7,7 @@ holds the traps and the invariants, and should be read before touching the
 audio path or the reading view. This file holds the *state*.
 
 Repository: https://github.com/JulianWohlleber/CL-betterReader
-Working copy on the machine this was built on: `/Users/julianwohlleber/ACIM-Reader`
+Working copy on the machine this was built on: `/Users/julianwohlleber/betterReader`
 
 ## 1. What exists
 
@@ -15,7 +15,7 @@ Three things, in three states.
 
 | | What it is | State |
 |---|---|---|
-| **iOS** | SwiftUI reader, Kokoro-82M + Piper through sherpa-onnx. `ACIMAudio/` | **Works.** Installed on the owner's iPhone, last from `00b1cbc`. |
+| **iOS** | SwiftUI reader, Kokoro-82M + Piper through sherpa-onnx. `BetterReader/` | **Works.** Installed on the owner's iPhone, last from `00b1cbc`. |
 | **Android (phone)** | Compose reader, Supertonic through sherpa-onnx. `android/` | **Worked in November** on a Nokia G22. Not rebuilt since; no phone attached to this machine now. |
 | **Android (e-ink)** | A build for the Mudita Kompakt. `android/eink/` | **Built, not yet on the device.** APK ready to sideload; runs end to end on an emulator at the Kompakt's geometry. §5. |
 
@@ -30,7 +30,7 @@ list as the current one.
 
 - **A library, not an app with a book in it.** `Shelf.swift` holds the books,
   `LibraryView.swift` is the floor the app stands on, and a book opens out of
-  its own cover. *A Course in Miracles* and *Faust I* ship with it.
+  its own cover. Nine free books ship with it (§5.13).
 - **EPUB import.** `Epub.swift` (1 080 lines, and the hardest part of the
   codebase) reads the container, the OPF and either TOC flavour, and falls back
   to a structure scan for books that declare none — which is how a scanned
@@ -55,31 +55,14 @@ list as the current one.
 
 Everything runs on the phone. There is no network call anywhere in either app.
 
-## 3. Branches, and a warning about `main`
+## 3. Branches
 
-```
-main                        2d75e8b   stale until PR #5 is merged (see below)
-vibe/library                HEAD      the iOS reader as it stands, plus Android (merged here)
-vibe/acim-android-reader    7a8d153   the Android reader; now merged into vibe/library
-vibe/acim-audio-reader      18183fa   superseded
-vibe/acim-progress          c4f6fdb   superseded
-```
+**Start from `main`.** Since 28.12.2026 it holds everything in this file and is
+the branch GitHub shows first. Work since then goes on a branch of its own and
+comes back through a pull request; merging is the owner's to decide.
 
-**Branch from `vibe/library`, not from `main` — for now.** `main` is a merge
-from October and predates the library, the EPUB importer, the player panel and
-the whole Android build. That is about to change: see the pull request below.
-
-**Pull request [#5](https://github.com/JulianWohlleber/CL-betterReader/pull/5)
-brings `main` up to date.** It originally merged `vibe/library` into
-`vibe/acim-progress` — a branch this file lists as superseded — which would have
-moved the current work into a dead branch and left `main` exactly as stale as it
-was. It was **retargeted to `main` on the owner's instruction** on 2026-12-23.
-
-`main` is a direct ancestor of `vibe/library`: 38 commits ahead, none behind, so
-the merge is a fast-forward with nothing to resolve. GitHub reports it
-`MERGEABLE` / `CLEAN`, 72 files, +9 942 / −699. **Once it is merged, `main`
-becomes the branch to start from** and the sentence above stops applying — the
-merge itself is the owner's to press, as is every merge in this repository.
+Superseded, kept only as history: `vibe/library`, `vibe/betterweb-articles`,
+`vibe/acim-android-reader`, `vibe/acim-audio-reader`, `vibe/acim-progress`.
 
 ## 4. What is not in the repository
 
@@ -93,9 +76,9 @@ cd android && ./tools/fetch-voice.sh       # Supertonic, 92 MB, for :app
 cd android && ./tools/fetch-eink-voices.sh # four piper voices, 63 MB each, for :eink
 ```
 
-`android/eink/` also needs `acim.json`, `faust.json` and `espeak-ng-data` from
-`ACIMAudio/Resources/`, which `Tools/fetch-voices.sh` provides and the Gradle
-build copies in itself.
+`android/eink/` also needs the books and `espeak-ng-data` from
+`BetterReader/Resources/`. The books are in the repository, `Tools/fetch-voices.sh`
+provides the tables, and the Gradle build copies both in itself.
 
 Also absent from this machine as of today: **a JDK**. `java -version` fails,
 though `openjdk`, `openjdk@17` and `openjdk@21` are installed under Homebrew
@@ -123,24 +106,24 @@ to do if it is worse.
 
 ### 5.1 The hardware
 
+**Read off the phone on 25.12.2026, not from a spec sheet.** It was on a cable.
+
 | | |
 |---|---|
-| Display | 4.3″ E Ink, 800 × 480 |
-| Chipset | MediaTek MT6761V/WBA — Helio A22, **4 × Cortex-A53** |
-| OS | MuditaOS K, de-Googled; one review says the base is Android 12 — **unconfirmed** |
+| Display | 4.3″ E Ink, 480 × 800 at density 213 → **601 × 361 dp** |
+| Chipset | MediaTek **MT6761V/WBB** — Helio A22, **4 × Cortex-A53 at 2.0 GHz** |
+| OS | **MuditaOS K 2.0.0**, base **Android 12 (API 31)**, patch 2026-11-16 |
+| RAM | 2.86 GB, 1.35 GB available |
+| ABIs | arm64-v8a, armeabi-v7a, armeabi |
+| Navigation bar | **none** — physical keys; the app gets the whole screen |
+| Free storage | 6.4 GB |
 
-Sources: the Mudita store listing and a Techaeris review. The Android version
-and the ABI list are still unread off the device:
+Three things the project had been guessing are settled: four A53, 2.0 GHz, and
+Android 12. The store listing's "WBA" is wrong, the phone says **WBB**.
 
-```
-adb shell getprop ro.build.version.release
-adb shell getprop ro.product.cpu.abilist
-adb shell getprop ro.sf.lcd_density
-```
-
-Because the ABI is unknown the APK carries **both** `arm64-v8a` and
-`armeabi-v7a`, and `minSdk` is 26. The self-test screen prints the device's own
-answers to all three, so the first run settles them.
+Because both 64- and 32-bit ABIs are present the APK carries **both**
+`arm64-v8a` and `armeabi-v7a`; `minSdk` is 26. The self-test screen prints the
+device's own answers, so any future phone settles itself.
 
 ### 5.2 The engine: piper through sherpa-onnx 1.13.8
 
@@ -174,16 +157,22 @@ on a four-core A53 — it is now `max(1, min(4, cores))`.
 
 ### 5.3 What is measured, and what is not
 
-Measured, on an arm64 emulator at the Kompakt's geometry: both books parse,
+Measured, on an arm64 emulator at the Kompakt's geometry: both books of the time parse,
 both voices load (≈ 0.5 s), German and English synthesis both run,
 `underruns=0` across every run, the self-test screen works end to end. That
 proves the path. **It says nothing about speed** — the host is an M1.
 
-Not measured: the Kompakt's own RTF. Scaling the two measured anchors to
-4 × A53 at 2.0 GHz gives an expected **0.4–0.8 mean**, which should stream, but
-the last leg of that is arithmetic, not a measurement, and it is not treated as
-one. This is exactly why the self-test is in the app: on this phone there is no
-cable and no logcat, so the device must report its own number.
+**Now measured, on the phone, 25.12.2026** — see §5.8 and `android/BENCHMARK.md`
+§8.9. Mean RTF **0.621** English and **0.609** German at four threads, worst
+sentence 0.765, `underruns=0` over a 2½-minute read. The extrapolated 0.4–0.8
+held and landed mid-band. The paragraph below is kept because the ladder it
+describes is still the right response if a future voice or phone comes out
+tight.
+
+Was not measured before that: the Kompakt's own RTF. Scaling the two measured
+anchors to 4 × A53 at 2.0 GHz gave an expected **0.4–0.8 mean**, but the last
+leg of that was arithmetic, not a measurement. This is exactly why the
+self-test is in the app.
 
 If the self-test says the worst sentence is near or above 1.0, the ladder in
 order: switch the voice to the **leicht** tier in Einstellungen (0.75× the
@@ -304,7 +293,7 @@ tools/fetch-eink-voices.sh   # the four piper voices, not in the repository
 ```
 
 The APK lands at `android/eink/build/outputs/apk/release/eink-release.apk`,
-299 MB — four 63 MB voices and two books. It is signed with the debug key, so
+about 300 MB — four 63 MB voices and the books. It is signed with the debug key, so
 it installs by sideload and will not update over a differently signed copy.
 
 ### 5.6 What the device said, once it was on the device
@@ -359,8 +348,7 @@ The timing now belongs to `Panel`, in a scope of its own, and the page only
 reports that it redrew. Verified: 70 seconds of reading, one full refresh in
 the log, page legible afterwards.
 
-Still not done, and not asked for: audio focus. The reading does not duck or
-pause for another app's sound, and another app's sound does not pause it.
+Audio focus was still missing at this point. It was built afterwards — §5.9.
 
 ### 5.7 Checked again on the right Android
 
@@ -421,6 +409,222 @@ emulator -avd kompakt12 -no-snapshot-load -no-boot-anim
 What this still does not answer is the speed on four Cortex-A53. An emulator on
 an M1 says nothing about it. That is what the self-test on the device is for.
 
+### 5.8 Measured on the phone, 25.12.2026
+
+The owner attached the Kompakt over USB. Everything here is first-hand; the
+full tables are in `android/BENCHMARK.md` §8.9.
+
+**Speed**, the app's own self-test, threads on "auto" which picks 4:
+
+| voice | mean RTF | worst sentence | load |
+|---|---|---|---|
+| Lessac, English | **0.621** | 0.765 | 5550 ms |
+| Thorsten, German | **0.609** | 0.708 | 5143 ms |
+
+Two threads give 0.782, and **one thread gives 1.363, which would stall**. Four
+threads are the condition on this phone, not a nicety. If something else ever
+takes the cores, that is where the trouble will come from — not from the mean.
+
+**Gapless.** Faust I read aloud for 2 min 34 s, 38 sentences:
+`underruns=0` on every one, `queued=1` throughout. The hardware's own counter,
+not an impression.
+
+**Media keys.** `keyevent 127` paused it on the real device. The framework
+media session works outside the emulator.
+
+**A defect this found, and the fix.** Backing out of the self-test or the
+settings when they had been opened **from the library** sent the app to the
+reading screen with no book loaded, which then sat on "Das Buch wird geöffnet"
+for ever — 0 % CPU, waiting on a book that was never coming. `back()` in
+`ReaderModel.kt` had one unconditional `else -> Screen.READING`. It now falls
+to the library whenever no book is open. Both the arrow and the hardware key
+go through that one function, so one fix covers both; checked on the phone in
+both directions, including that backing out of settings *with* a book open
+still returns to the page.
+
+**Not measured.** Ghosting over a long read, battery, and behaviour when the
+four cores are busy with something else.
+
+### 5.9 Audio focus, 25.12.2026
+
+The reading used to be deaf to the rest of the phone: a call came in and the
+voice carried on underneath it. `AudioFocus.kt` in `:core` now asks the system
+for the right to be heard before speaking and hands it back when it stops;
+`AudioReader` drives it. Both apps get it, since it sits in the shared module.
+
+**It pauses, it does not duck.** The polite default for music is to drop the
+volume while something short plays over it. For spoken word that is useless —
+speech at a third of its volume under other speech is not quieter, it is
+unintelligible, and the sentence is lost either way. So the request carries
+`setWillPauseWhenDucked(true)`: the system hands the app a transient loss
+instead of quietly turning it down.
+
+**The one piece of state:** `pausedByFocus`, set only when something else took
+the speaker, cleared by every explicit play, pause and stop. It is what stops a
+listener who pressed pause during a call from finding the book reading itself
+afterwards.
+
+Checked on the phone, against VLC playing a pushed test tone (deleted again
+afterwards):
+
+| | |
+|---|---|
+| focus requested on play | in `dumpsys audio`: `gain: GAIN`, `flags: PAUSES_ON_DUCKABLE_LOSS`, `usage=USAGE_MEDIA content=CONTENT_TYPE_SPEECH` |
+| another app takes it | VLC took it at 11:41:46; the last sentence began at 11:41:48, then silence |
+| tone ends | **does not resume** — correct, the loss was permanent |
+| play pressed again | focus reacquired, media-button session back with us, reading continues |
+
+Checked on the Android 12 emulator, with a simulated incoming call — the
+transient case a phone cannot be made to do on demand:
+
+| | |
+|---|---|
+| call rings | `telecom` on top with `GAIN_TRANSIENT`, our entry stays with `loss: LOSS_TRANSIENT`, voice stops |
+| call ends | **resumes by itself**, same sentence; 21 s gap in the log, 11:47:22 → 11:47:43 |
+| book closed during the call, then call ends | nothing starts; focus stack empty, session and notification gone |
+
+One test of mine was invalid and is recorded as such: pressing the media pause
+key during a call does not reach this app at all — the log shows the system
+sending it to `com.android.server.telecom/HeadsetMediaButton`.
+
+### 5.10 A gap in the gaplessness, found while re-checking
+
+The claim in §5.8 — `underruns=0` — is true as measured and is not the whole
+story. Three runs on the phone:
+
+| book | length | sentences | underruns |
+|---|---|---|---|
+| Faust I, from sentence 10 | 2:34 | 38 | **0** |
+| English prose, from sentence 30 | 3:00 | 53 | **0** |
+| Faust I, from sentence 195 | 1:50 | 25 | **1** |
+
+The one underrun is diagnosed, not a mystery. At 11:55:36 the track did
+`pause()` then `flush()` — that is `SpeechPlayer.reset()` called from
+`AudioReader.drained()`, so the buffer genuinely ran dry. The three sentences
+before it lasted **0.42 s, 1.4 s and 1.8 s**. `LOOK_AHEAD` counts *sentences*,
+not *seconds*: three short lines in a row is a look-ahead of about two seconds
+of audio, while each one still pays the fixed per-synthesis cost that the
+ladder shows does not shrink with the text (3 words = 1.06 s of audio for
+0.70 s of compute). Dramatic verse in short lines is exactly where Faust lives,
+and prose is why the English book never hit it.
+
+**Not caused by the audio-focus work** — that adds nothing per sentence. It is
+a property the look-ahead always had.
+
+**The fix, not built:** measure the look-ahead in seconds of audio queued
+rather than in sentences. Left alone deliberately rather than slipped into a
+change about something else.
+
+### 5.11 Books and Articles, 26.12.2026
+
+The library has two tabs. **Books** are those that ship; **Articles** arrive
+as EPUBs from betterWeb (`~/betterWeb`), the owner's own read-later server.
+`Kind` in `Shelf.kt` is the tag. `Epub.kt` in `:core` reads well-formed EPUBs
+only, text without pictures. `Articles.kt` keeps the copy of the server's list,
+`SyncJob.kt` fetches every half hour, and opening the app fetches at once.
+
+- **Articles are set like proAction's reports** (the owner's wish): Plex Serif,
+  justified, hyphenated, a headline over a heavy rule. `ArticlePages.kt` lays
+  the article out once and shows a page as a window onto it. `Paragraph.look`
+  says what is a heading, quote or list item; `Epub.kt` fills it. The books
+  keep `ChapterPaginator` and the sans. The type size setting scales both,
+  21 pt there is proAction's 18 pt here. Bold and italic words inside a
+  paragraph are not carried over yet.
+- The cross beside an article removes it with one tap. "Zurückholen" stands at
+  the foot for ten seconds, and only then is the server told.
+- The address is `betterweb.url` in `android/local.properties`, not in git.
+  Without it the tab says that no server is set up.
+- **No APK before this one carried the books or the espeak-ng tables.** A task
+  provider handed to `assets.srcDirs` was silently ignored. Nobody saw it,
+  because the phone still had both from an earlier install; the new
+  `versionCode` made it unpack its voices again and the reading failed. Fixed
+  in `eink/build.gradle.kts`. After a build, check:
+  `unzip -l eink-release.apk | grep phontab`.
+- **Books can be sent too** (1.2, 27.12.2026). The server's list says
+  `kind: "book"`; those stand under Books after those that ship, can be
+  removed like articles, and are read in the article layout, because only that
+  one sets headings. `spec.file != null` is what tells a sent book from a
+  shipped one. Installed on the phone; no sent book has been opened there yet.
+- Checked on the phone: tabs, opening, German voice, removing, bringing back.
+  Not checked: the half-hourly fetch over a longer time, battery.
+
+### 5.12 The launcher icon, 26.12.2026
+
+The app shipped without one, so the Kompakt drew the green Android robot
+for it. The icon is `eink/src/main/res/drawable/ic_launcher.xml`, wired up
+with `android:icon` in the manifest. It is a plain `<vector>`, **not** an
+adaptive icon, and that is the one decision in it worth explaining.
+
+**What the launcher actually does.** `com.mudita.launcher` draws a
+third-party icon exactly as the app supplies it: no frame of its own, no
+mask, no shadow. The evidence is on the device — 1Password and Apple Music
+sit in the app list as full-bleed colour tiles among nothing but line
+drawings, while every Mudita app carries the same rounded-square outline.
+That outline is therefore part of each icon, not something the launcher
+adds. Pulling `com.mudita.notes` off the device and decoding its icon gives
+the recipe:
+
+| | |
+|---|---|
+| form | a single `<vector>`, one file for every density |
+| size | 81 dp square, viewport 81 — at 213 dpi exactly the 108 px the launcher draws |
+| frame | rounded square, corner radius 19.25, ring 2.5 thick |
+| glyph | stroked paths, `strokeWidth` 2.5, round caps, no fill |
+| colour | black on nothing; no background, no grey |
+
+betterReader's icon follows all five, so its frame sits flush with the
+frames beside it. An adaptive icon would have been the modern answer and
+the wrong one: this launcher would have shown it uncropped, and other
+launchers' masks would have cut the frame away.
+
+**The picture.** The open book from the notification icon, and three sound
+arcs to its right. Each part earns its place: the book alone is the icon of
+the Kompakt's own E-Reader, and headphones are the Audio Reader's, so
+neither would say which app this is. The arcs say the one thing that is
+only true of this one — it reads aloud. Composition: book x 15–49 with the
+spine at 32, arcs centred on (52, 40.75) with radii 5, 9.5 and 14; the
+whole mark is centred in the 81 box.
+
+**Checked on the phone**, not reasoned about: installed, photographed from
+the app list, and compared pixel for pixel against the built-in E-Reader
+icon at the same size. The frame is drawn whole, the strokes come out at
+three device pixels, and there is no grey anywhere in it. It is legible at
+half size as well, which is what the recents list uses.
+
+Not done, and not asked for: `:app`, the ordinary-phone build, still has no
+icon. It would want a different one — the Mudita frame is this launcher's
+grammar, not Android's.
+
+### 5.13 A new name everywhere, and new books, 27.12.2026
+
+The owner asked for three things: the old project name gone from the folder and
+from all text, the first book taken out, and a few intellectually strong free
+books about technology, creativity, art and communication in the basic version.
+
+- **The name.** The folder is `~/betterReader`, the iOS sources and target
+  `BetterReader`, the Android packages `com.julianwohlleber.betterreader`. The
+  repository on GitHub had the right name already.
+- **Kept on purpose:** the iOS bundle id, which the signing profile and
+  everything the reader has on the iPhone hang off, and the names under which
+  settings and reading positions are stored (`acim.…`). Both are invisible, and
+  changing them would lose data. The branches `vibe/acim-*` keep their names too.
+- **`:app` has a new application id.** The phone build installs beside an old
+  copy rather than over it. `:eink` always had its own id and updates in place.
+- **The books:** the list and the licences are in the README, the reasons for
+  the choice at the top of `Tools/build_books.py`. The first book and its corpus
+  builder are deleted; both are in the history before this change.
+- `:app` still reads one book, now the first on the shelf.
+- **Speech lexicon:** `lexicon-supplement.txt` is built from all English books.
+- **Checked on the Android 12 emulator**, updated from the version before: all
+  nine books open, a German and an English one are read aloud with
+  `underruns=0`, *Faust I* kept its place. The iOS app builds and has not been
+  run. `:eink` is 1.3 and is not on the Kompakt yet.
+- **After deleting `.build/` the iOS build may not come back** under Xcode 27.3:
+  unpacking the macOS half of onnxruntime fails with "symlink 'Resources'
+  points to a nonexistent target". Copying `SourcePackages` from an older folder
+  under `~/Library/Developer/Xcode/DerivedData/` into `.build/dd-device/` and
+  correcting the paths in its `workspace-state.json` was what helped.
+
 ## 6. Loose ends, none of them urgent
 
 - **An OCR glyph cleaner for scanned EPUBs.** Measured over the first 600 pages
@@ -442,9 +646,8 @@ an M1 says nothing about it. That is what the self-test on the device is for.
   piper voices on the e-ink build are the same: uncalibrated, 1.0, because
   calibration means recording the voice and counting words, and that wants the
   real device.
-- **The e-ink build has no EPUB import.** It ships the two books and nothing
-  else. `Shelf.kt` is a list of two; adding to it is a line each, but the
-  importer is 1 080 lines of Swift that has no Kotlin twin.
+- **The e-ink build imports EPUBs from betterWeb only** (§5.11). The iOS
+  importer for scans and malformed files, 1 080 lines, has no Kotlin twin.
 - **`:app` and `:eink` duplicate their voice lists.** `:app` offers Supertonic
   and Kokoro, `:eink` offers the four piper voices, and `ModelSpec.all` holds
   all seven. Nothing is wrong with it; it is just two filters where a

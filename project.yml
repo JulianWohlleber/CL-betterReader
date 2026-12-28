@@ -1,4 +1,4 @@
-name: ACIMAudio
+name: BetterReader
 
 options:
   bundleIdPrefix: com.julianwohlleber
@@ -25,22 +25,22 @@ packages:
     exactVersion: 1.13.8
 
 targets:
-  ACIMAudio:
+  BetterReader:
     type: application
     platform: iOS
     sources:
-      - path: ACIMAudio
+      - path: BetterReader
         excludes:
           - "**/.DS_Store"
           - "Resources/espeak-ng-data"
       # espeak needs its directory layout intact, so it goes in as a folder
       # reference rather than as loose files flattened into the bundle.
-      - path: ACIMAudio/Resources/espeak-ng-data
+      - path: BetterReader/Resources/espeak-ng-data
         type: folder
     info:
-      path: ACIMAudio/Info.plist
+      path: BetterReader/Info.plist
       properties:
-        CFBundleDisplayName: ACIM
+        CFBundleDisplayName: betterReader
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSRequiresIPhoneOS: true
@@ -60,7 +60,8 @@ targets:
         product: sherpa-onnx
     settings:
       base:
-        PRODUCT_NAME: ACIM
+        PRODUCT_NAME: betterReader
+        # The old name on purpose, see Tools/build-install.sh.
         PRODUCT_BUNDLE_IDENTIFIER: com.julianwohlleber.acimreader
         MARKETING_VERSION: "1.0"
         CURRENT_PROJECT_VERSION: "1"

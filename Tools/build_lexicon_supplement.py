@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fill the gaps the shipped Kokoro lexicon leaves in this book.
+"""Fill the gaps the shipped Kokoro lexicon leaves in the English books.
 
 sherpa-onnx >= 2.0 phonemises Kokoro from a lexicon alone — espeak-ng is no
 longer consulted — and a word the lexicon does not know is not guessed at but
@@ -21,7 +21,7 @@ each rule:
     needed  = need  + ᵻ d     (after t or d)
     wanted  = want  + ᵻ d
 
-Run after fetching the voices; writes lexicon-acim.txt beside them.
+Run after fetching the voices; writes lexicon-supplement.txt beside them.
 """
 import json
 import pathlib
@@ -29,10 +29,11 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-VOICES = ROOT / "ACIMAudio/Resources/Voices"
+VOICES = ROOT / "BetterReader/Resources/Voices"
 BASE = VOICES / "lexicon-us-en.txt"
-OUT = VOICES / "lexicon-acim.txt"
-CORPUS = ROOT / "ACIMAudio/Resources/acim.json"
+OUT = VOICES / "lexicon-supplement.txt"
+RESOURCES = ROOT / "BetterReader/Resources"
+GERMAN = {"faust", "geistige", "massen"}       # Kokoro reads English only
 
 SIBILANTS = {"s", "z", "ʃ", "ʒ", "ʧ", "ʤ", "tʃ", "dʒ"}
 VOICELESS = {"p", "t", "k", "f", "θ", "s", "ʃ", "ʧ", "h"}
@@ -147,7 +148,8 @@ def main():
             for value in node:
                 yield from strings(value)
 
-    text = " ".join(strings(json.loads(CORPUS.read_text(encoding="utf-8"))))
+    books = [p for p in sorted(RESOURCES.glob("*.json")) if p.stem not in GERMAN]
+    text = " ".join(" ".join(strings(json.loads(p.read_text(encoding="utf-8")))) for p in books)
     words = sorted({w.lower() for w in re.findall(WORD, text)})
     missing = [w for w in words if w not in lexicon]
 

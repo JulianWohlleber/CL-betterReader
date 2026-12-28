@@ -6,11 +6,11 @@ plugins {
 }
 
 android {
-    namespace = "com.julianwohlleber.acimreader"
+    namespace = "com.julianwohlleber.betterreader"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.julianwohlleber.acimreader"
+        applicationId = "com.julianwohlleber.betterreader"
         minSdk = 26
         targetSdk = 34
         versionCode = 1
@@ -25,7 +25,7 @@ android {
         // The corpus and the voice model are shared with the iOS target
         // verbatim — they are plain files and need no conversion. Reading them
         // where they already live keeps one copy in the repository.
-        "../../ACIMAudio/Resources",
+        "../../BetterReader/Resources",
     )
 
     androidResources {

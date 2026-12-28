@@ -6,16 +6,16 @@
 
     <application
         android:allowBackup="false"
-        android:label="ACIM"
+        android:label="betterReader"
         android:largeHeap="true"
         android:supportsRtl="true"
-        android:theme="@style/Theme.ACIM">
+        android:theme="@style/Theme.BetterReader">
 
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode"
-            android:theme="@style/Theme.ACIM">
+            android:theme="@style/Theme.BetterReader">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -23,19 +23,19 @@
         </activity>
 
         <!-- Measures what this phone can actually synthesise. Started by hand:
-             adb shell am start -n com.julianwohlleber.acimreader/.BenchmarkActivity -->
+             adb shell am start -n com.julianwohlleber.betterreader/.BenchmarkActivity -->
         <activity
             android:name=".BenchmarkActivity"
             android:exported="true"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|density" 
-            android:theme="@style/Theme.ACIM" />
+            android:theme="@style/Theme.BetterReader" />
         <!-- Plays a run of sentences and measures whether it was gapless.
              Started by hand:
-             adb shell am start -n com.julianwohlleber.acimreader/.PlaybackCheckActivity -->
+             adb shell am start -n com.julianwohlleber.betterreader/.PlaybackCheckActivity -->
         <activity
             android:name=".PlaybackCheckActivity"
             android:exported="true"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|density" 
-            android:theme="@style/Theme.ACIM" />
+            android:theme="@style/Theme.BetterReader" />
     </application>
 </manifest>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ACIM Reader</title>
+<title>betterReader</title>
 <style>
   :root {
     --bg: #fbfbf9; --fg: #23272e; --muted: #8a8f98; --accent: #2f6fed;
@@ -101,7 +101,7 @@
   <header>
     <div class="ico" id="tocBtn" title="Contents">&#9776;</div>
     <div class="meta">
-      <div class="chapter" id="chapterTitle">A Course in Miracles</div>
+      <div class="chapter" id="chapterTitle">Intentions</div>
       <div class="sub" id="statusSub">Ready</div>
     </div>
     <div class="ico" id="setBtn" title="Settings">&#9834;</div>
@@ -118,14 +118,11 @@
     <div id="overlay">
       <div class="card">
         <div style="font-size:34px" id="ovIcon">&#128218;</div>
-        <h2 id="ovTitle">ACIM Reader</h2>
-        <p id="ovText">A Course in Miracles, Urtext edition &mdash; read aloud with live highlighting.</p>
+        <h2 id="ovTitle">betterReader</h2>
+        <p id="ovText">Oscar Wilde, Intentions, an excerpt &mdash; read aloud with live highlighting.</p>
         <progress id="ovBar" value="0" max="100" style="display:none"></progress>
         <div id="ovBtns">
-          <button class="big" id="ovPrimary">Load full book from archive.org (~4&nbsp;MB, once)</button>
-          <div id="srcBtns">
-            <button id="ovUseSample">Start with excerpt (offline)</button>
-          </div>
+          <button class="big" id="ovPrimary">Start reading</button>
         </div>
       </div>
     </div>
@@ -158,14 +155,7 @@
       <label>Speed <span id="rateVal" style="font-weight:400;color:var(--muted)"></span></label>
       <input type="range" id="rate" min="0.6" max="1.4" step="0.05" value="1">
       <div class="hint">1.0 = normal speech rate.</div>
-      <div id="srcBtns2" style="margin-top:18px;display:flex;flex-direction:column;gap:8px">
-        <button id="loadFull">Load full book from archive.org</button>
-        <button id="reloadBook">Back to excerpt</button>
-      </div>
-      <p class="hint" style="margin-top:16px">
-        Text: Urtext edition (public domain), fetched from archive.org
-        (item ACourseInMircalesUrtextEdition) and cached locally in your browser.
-      </p>
+      <p class="hint" style="margin-top:16px">Text: public domain, from Project Gutenberg.</p>
     </div>
   </div>
 </div>
@@ -173,7 +163,7 @@
 <script>
 "use strict";
 /* =====================================================================
-   ACIM Reader - web edition
+   betterReader - web edition
    Same interaction model as the native app:
    - audio position (sentence id) and view position (page) are separate
    - tap sentence  -> seek audio there
@@ -182,33 +172,29 @@
    ===================================================================== */
 
 const SSP = 20;               // sentences per page
-const URTEXT_URL = "https://archive.org/download/ACourseInMircalesUrtextEdition/ACourseInMiraclesUrtextEdition_djvu.txt";
-const LS = { pos:"acim.pos", rate:"acim.rate", voice:"acim.voice", book:"acim.book" };
+const LS = { pos:"reader.pos", rate:"reader.rate", voice:"reader.voice" };
 
-/* ---------------- embedded public-domain excerpt (1975 edition) ------------- */
-const SAMPLE = `Introduction
+/* ---------------- embedded public-domain excerpt ------------------- */
+const SAMPLE = `Chapter 1 THE DECAY OF LYING
 
-This is a course in miracles. It is a required course. Only the time you take it is voluntary. Free will does not mean that you can establish the curriculum. It means only that you can elect what you want to take at a given time. The course does not aim at the teaching of the meaning of love, for that is beyond what can be taught. It does aim, however, at removing the blocks to the awareness of love's presence, which is your natural inheritance. The opposite of love is fear, but what is all-encompassing can have no opposite.
+Cyril (coming in through the open window from the terrace). My dear Vivian, don’t coop yourself up all day in the library. It is a perfectly lovely afternoon. The air is exquisite. There is a mist upon the woods, like the purple bloom upon a plum. Let us go and lie on the grass and smoke cigarettes and enjoy Nature.
 
-This course can therefore be summed up very simply in this way: Nothing real can be threatened. Nothing unreal exists. Herein lies the peace of God.
+Vivian. Enjoy Nature! I am glad to say that I have entirely lost that faculty. People tell us that Art makes us love Nature more than we loved her before; that it reveals her secrets to us; and that after a careful study of Corot and Constable we see things in her that had escaped our observation. My own experience is that the more we study Art, the less we care for Nature. What Art really reveals to us is Nature’s lack of design, her curious crudities, her extraordinary monotony, her absolutely unfinished condition. Nature has good intentions, of course, but, as Aristotle once said, she cannot carry them out. When I look at a landscape I cannot help seeing all its defects. It is fortunate for us, however, that Nature is so imperfect, as otherwise we should have no art at all. Art is our spirited protest, our gallant attempt to teach Nature her proper place. As for the infinite variety of Nature, that is a pure myth. It is not to be found in Nature herself. It resides in the imagination, or fancy, or cultivated blindness of the man who looks at her.
 
-Chapter 1 THE MEANING OF MIRACLES
+Cyril. Well, you need not look at the landscape. You can lie on the grass and smoke and talk.
 
-There is no order of difficulty in miracles. One is not "harder" or "bigger" than another. They are all the same. All expressions of love are maximal. Miracles as such do not appear in the Bible, because they are part of normal life.
+Vivian. But Nature is so uncomfortable. Grass is hard and lumpy and damp, and full of dreadful black insects. Why, even Morris’s poorest workman could make you a more comfortable seat than the whole of Nature can. Nature pales before the furniture of ‘the street which from Oxford has borrowed its name,’ as the poet you love so much once vilely phrased it. I don’t complain. If Nature had been comfortable, mankind would never have invented architecture, and I prefer houses to the open air. In a house we all feel of the proper proportions. Everything is subordinated to us, fashioned for our use and our pleasure. Egotism itself, which is so necessary to a proper sense of human dignity, is entirely the result of indoor life. Out of doors one becomes abstract and impersonal. One’s individuality absolutely leaves one. And then Nature is so indifferent, so unappreciative. Whenever I am walking in the park here, I always feel that I am no more to her than the cattle that browse on the slope, or the burdock that blooms in the ditch. Nothing is more evident than that Nature hates Mind. Thinking is the most unhealthy thing in the world, and people die of it just as they die of any other disease. Fortunately, in England at any rate, thought is not catching. Our splendid physique as a people is entirely due to our national stupidity. I only hope we shall be able to keep this great historic bulwark of our happiness for many years to come; but I am afraid that we are beginning to be over-educated; at least everybody who is incapable of learning has taken to teaching—that is really what our enthusiasm for education has come to. In the meantime, you had better go back to your wearisome uncomfortable Nature, and leave me to correct my proofs.
 
-Miracles are natural. When they do not occur something has gone wrong. Miracles are everyone's right, but purification is necessary first. Miracles are habits, and should be involuntary. They should not be under conscious control.
+Cyril. Writing an article! That is not very consistent after what you have just said.
 
-The body is the learning device of the mind. The mind is the means by which the body is acted upon. Miracles are both beginnings and endings, and so they alter the temporal order. Miracles bear witness to truth. They are convincing because they arise from conviction.
+Vivian. Who wants to be consistent? The dullard and the doctrinaire, the tedious people who carry out their principles to the bitter end of action, to the reductio ad absurdum of practice. Not I. Like Emerson, I write over the door of my library the word ‘Whim.’ Besides, my article is really a most salutary and valuable warning. If it is attended to, there may be a new Renaissance of Art.
 
-WORKBOOK
+Chapter 2 PEN, PENCIL AND POISON
 
-Lesson 1
+It has constantly been made a subject of reproach against artists and men of letters that they are lacking in wholeness and completeness of nature. As a rule this must necessarily be so. That very concentration of vision and intensity of purpose which is the characteristic of the artistic temperament is in itself a mode of limitation. To those who are preoccupied with the beauty of form nothing else seems of much importance. Yet there are many exceptions to this rule. Rubens served as ambassador, and Goethe as state councillor, and Milton as Latin secretary to Cromwell. Sophocles held civic office in his own city; the humourists, essayists, and novelists of modern America seem to desire nothing better than to become the diplomatic representatives of their country; and Charles Lamb’s friend, Thomas Griffiths Wainewright, the subject of this brief memoir, though of an extremely artistic temperament, followed many masters other than art, being not merely a poet and a painter, an art-critic, an antiquarian, and a writer of prose, an amateur of beautiful things, and a dilettante of things delightful, but also a forger of no mean or ordinary capabilities, and as a subtle and secret poisoner almost without rival in this or any age.
 
-Nothing I see in this room means anything. Now look slowly about you, and practice applying this idea to whatever you see. Thus it becomes an ordinary part of your daily life.
-
-Lesson 2
-
-I have given everything I see in this room all the meaning that it has for me. Practice with anything your glance falls upon. Apply the idea to whatever you see.`;
+This remarkable man, so powerful with ‘pen, pencil and poison,’ as a great poet of our own day has finely said of him, was born at Chiswick, in 1794. His father was the son of a distinguished solicitor of Gray’s Inn and Hatton Garden. His mother was the daughter of the celebrated Dr. Griffiths, the editor and founder of the Monthly Review, the partner in another literary speculation of Thomas Davis, that famous bookseller of whom Johnson said that he was not a bookseller, but ‘a gentleman who dealt in books,’ the friend of Goldsmith and Wedgwood, and one of the most well-known men of his day. Mrs. Wainewright died, in giving him birth, at the early age of twenty-one, and an obituary notice in the Gentleman’s Magazine tells us of her ‘amiable disposition and numerous accomplishments,’ and adds somewhat quaintly that ‘she is supposed to have understood the writings of Mr. Locke as well as perhaps any person of either sex now living.’ His father did not long survive his young wife, and the little child seems to have been brought up by his grandfather, and, on the death of the latter in 1803, by his uncle George Edward Griffiths, whom he subsequently poisoned. His boyhood was passed at Linden House, Turnham Green, one of those many fine Georgian mansions that have unfortunately disappeared before the inroads of the suburban builder, and to its lovely gardens and well-timbered park he owed that simple and impassioned love of nature which never left him all through his life, and which made him so peculiarly susceptible to the spiritual influences of Wordsworth’s poetry. He went to school at Charles Burney’s academy at Hammersmith. Mr. Burney was the son of the historian of music, and the near kinsman of the artistic lad who was destined to turn out his most remarkable pupil. He seems to have been a man of a good deal of culture, and in after years Mr. Wainewright often spoke of him with much affection as a philosopher, an archæologist, and an admirable teacher who, while he valued the intellectual side of education, did not forget the importance of early moral training. It was under Mr. Burney that he first developed his talent as an artist, and Mr. Hazlitt tells us that a drawing-book which he used at school is still extant, and displays great talent and natural feeling. Indeed, painting was the first art that fascinated him. It was not till much later that he sought to find expression by pen or poison.
+`;
 
 /* ------------------------------- parser -------------------------------- */
 function splitSentences(text) {
@@ -272,7 +258,7 @@ function parse(raw) {
       const ids = ss.map(t => sentences.push({ id: sentences.length, ch: 0, para: paragraphs.length, text: t }) - 1);
       paragraphs.push({ id: paragraphs.length, sids: ids });
     }
-    chapters.push({ id: 0, no: 0, title: "A Course in Miracles", part: "unknown", first: 0, last: Math.max(0, sentences.length - 1) });
+    chapters.push({ id: 0, no: 0, title: "Intentions", part: "unknown", first: 0, last: Math.max(0, sentences.length - 1) });
     return { sentences, paragraphs, chapters };
   }
 
@@ -331,7 +317,7 @@ function render() {
   if (viewPage === 0) {
     const t = document.createElement("div");
     t.className = "booktitle";
-    t.innerHTML = "<h1>A Course in Miracles</h1><div class='tag'>Urtext edition &middot; read aloud, sentence by sentence</div>";
+    t.innerHTML = "<h1>Intentions</h1><div class='tag'>Oscar Wilde &middot; read aloud, sentence by sentence</div>";
     frag.appendChild(t);
   }
   let curPara = -1, wrap = null;
@@ -352,7 +338,7 @@ function render() {
   }
   page.replaceChildren(frag);
   const c = chapterOf(audioId);
-  $("chapterTitle").textContent = (viewPage === 0 ? "A Course in Miracles" :
+  $("chapterTitle").textContent = (viewPage === 0 ? "Intentions" :
       (c.no ? (c.part === "workbook" ? "Lesson " + c.no : "Chapter " + c.no + (c.title ? " — " + c.title : "")) : c.title || "Text"));
   const brows = isBrowsing();
   $("statusSub").textContent = brows
@@ -566,64 +552,19 @@ function bootWith(parsedBook) {
   render();
 }
 
-function loadCached() {
-  try {
-    const j = localStorage.getItem(LS.book);
-    if (j) { bootWith(JSON.parse(j)); return true; }
-  } catch (e) {}
-  return false;
-}
-
-async function loadFullBook() {
-  showOverlay("&#8681;", "Downloading the book", "Fetching the public-domain Urtext (~4&nbsp;MB) from archive.org…", { progress: true });
-  try {
-    const res = await fetch(URTEXT_URL);
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    const total = +res.headers.get("Content-Length") || 0;
-    const reader = res.body.getReader();
-    const chunks = []; let got = 0;
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      chunks.push(value); got += value.length;
-      if (total) setProgress(Math.min(95, got / total * 100));
-    }
-    const text = await new Blob(chunks).text();
-    setProgress(100);
-    showOverlay("&#9998;", "Parsing", "Splitting the book into chapters, paragraphs and sentences…");
-    await new Promise(r => setTimeout(r, 30));       // let UI paint
-    const parsed = parse(await text);
-    try { localStorage.setItem(LS.book, JSON.stringify(parsed)); } catch (e) { /* may exceed quota; fine */ }
-    bootWith(parsed);
-    hideOverlay();
-  } catch (err) {
-    showOverlay("&#9888;", "Download failed", (err.message || "network error") +
-      "<br><br>If archive.org is unreachable, the excerpt still works fully offline.", { buttons: true });
-    $("ovPrimary").textContent = "Retry";
-    $("ovPrimary").onclick = loadFullBook;
-  }
-}
-
 function useSample() {
   const parsed = parse(SAMPLE);
-  try { localStorage.removeItem(LS.book); } catch (e) {}
   bootWith(parsed);
   hideOverlay();
 }
 
-$("ovPrimary").onclick = loadFullBook;
-$("ovUseSample").onclick = useSample;
-$("loadFull").onclick = () => { document.querySelectorAll(".sheet").forEach(x => x.classList.remove("open")); loadFullBook(); };
-$("reloadBook").onclick = () => { document.querySelectorAll(".sheet").forEach(x => x.classList.remove("open")); useSample(); };
+$("ovPrimary").onclick = useSample;
 
 /* ------------------------------- start --------------------------------- */
 refreshVoices();
-if (!loadCached()) {
-  showOverlay("&#128218;", "ACIM Reader",
-    "A Course in Miracles &mdash; Urtext edition, public domain. Read aloud with live highlighting: tap a sentence to jump the audio there, swipe to browse while it keeps playing.",
-    { buttons: true });
-  $("ovPrimary").onclick = loadFullBook;
-}
+showOverlay("&#128218;", "betterReader",
+  "Oscar Wilde, Intentions &mdash; an excerpt, public domain. Read aloud with live highlighting: tap a sentence to jump the audio there, swipe to browse while it keeps playing.",
+  { buttons: true });
 window.addEventListener("beforeunload", savePos);
 </script>
 </body>

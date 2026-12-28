@@ -1,9 +1,9 @@
 # Working on betterReader
 
 A reader that speaks a book aloud on the device and marks where the voice is.
-*A Course in Miracles* is the first book, not the subject: the audio path, the
-reading view and the traps below are about reading any book this way. There are
-two implementations — iOS in `ACIMAudio/`, Android in `android/` — which share
+The audio path, the reading view and the traps below are about reading any book
+this way, not about the nine that ship with it. There are
+two implementations — iOS in `BetterReader/`, Android in `android/` — which share
 the corpus and the design tokens but no code.
 
 **This file is the traps. [`HANDOVER.md`](HANDOVER.md) is the state** — what
@@ -18,7 +18,7 @@ handler", read the matching section first.
 
 ## Build and run
 
-- **`project.yml` is the source of truth.** `ACIMAudio.xcodeproj` is generated.
+- **`project.yml` is the source of truth.** `BetterReader.xcodeproj` is generated.
   Never edit the project file; edit `project.yml` and run `xcodegen generate`.
   Adding a Swift file means running xcodegen, or the file is simply not in the
   build and you will chase a phantom "undefined symbol".
@@ -27,20 +27,22 @@ handler", read the matching section first.
   manual signing, while automatic signing wants an Apple ID configured in
   Xcode.
 - **The voice model is not in the repository** (~141 MB). `./Tools/fetch-voices.sh`
-  pulls it into `ACIMAudio/Resources/Voices/`.
-- **Short of disk space?** `.build/` and `ACIMAudio/Resources/Voices/` are the
-  two safe things to delete; both are regenerated. Nothing else is.
+  pulls it into `BetterReader/Resources/Voices/`.
+- **Short of disk space?** `.build/` and `BetterReader/Resources/Voices/` are the
+  two things that can be regenerated. Nothing else is. Keep
+  `.build/dd-device/SourcePackages`: Xcode 27.3 cannot unpack it afresh
+  (HANDOVER §5.13).
 
 ## Signing: the failure that looks like a crash
 
 **Symptom:** the app installs without complaint and dies the instant you tap
 it. Console says:
 
-    Library not loaded: @rpath/ACIM.debug.dylib
+    Library not loaded: @rpath/betterReader.debug.dylib
     Reason: missing code signature
 
 **Cause:** Xcode 16 splits a Debug build into a thin launcher plus
-`ACIM.debug.dylib`, and that dylib sits at the **bundle root**, not in
+`betterReader.debug.dylib`, and that dylib sits at the **bundle root**, not in
 `Frameworks/`. A signing loop that only walks `Frameworks/` leaves it unsigned,
 and dyld then refuses the whole app. `__preview.dylib` is there for the same
 reason.
@@ -84,7 +86,7 @@ A physical iPhone gives you **neither a screenshot nor a console**, so a visual
 question about the reading view cannot be answered on it. Build for the
 Simulator and look:
 
-    xcodebuild -project ACIMAudio.xcodeproj -scheme ACIMAudio -configuration Debug \
+    xcodebuild -project BetterReader.xcodeproj -scheme BetterReader -configuration Debug \
       -destination 'generic/platform=iOS Simulator' -derivedDataPath .build/dd-sim \
       CODE_SIGNING_ALLOWED=NO build
 
@@ -151,7 +153,7 @@ before filtering anything.
 
 **Measure before you touch a filter.** You can run the very same model on the
 Mac — `pip install sherpa-onnx` in a throwaway venv, point it at
-`ACIMAudio/Resources/Voices/`, synthesise, and look at the spectrum. That is
+`BetterReader/Resources/Voices/`, synthesise, and look at the spectrum. That is
 how the whine was localised to the model instead of the playback path. Widening
 a filter without a measurement trades the voice for a guess.
 

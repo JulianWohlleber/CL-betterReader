@@ -9,12 +9,9 @@ Everything happens on the phone — the voice included. No network, no account,
 no streaming. There is no `INTERNET` permission in the Android manifest and no
 network call anywhere in the iOS target.
 
-**A Course in Miracles is the first book, not the point.** It is here because it
-is long, public domain and unusually hard to read aloud well, which makes it a
-good test of everything that follows. The parts that are about *that* book —
-the corpus builder, the licence note below — are marked as such; the rest is
-about reading any book this way. *Faust I* ships beside it, and any EPUB can be
-imported.
+Nine free books ship with it, two each about technology, creativity, art and
+communication, and *Faust I*. Any EPUB can be imported. [Which ones, and under
+which licence](#the-books-and-their-licences).
 
 **New here?** Read [`HANDOVER.md`](HANDOVER.md) first: it says what state each
 piece is in, which branch to start from, and what is next. `CLAUDE.md` holds
@@ -28,7 +25,7 @@ code.
 
 | | | |
 |---|---|---|
-| **iOS** | SwiftUI + `AVAudioEngine`, Kokoro-82M and Piper through sherpa-onnx | `ACIMAudio/` |
+| **iOS** | SwiftUI + `AVAudioEngine`, Kokoro-82M and Piper through sherpa-onnx | `BetterReader/` |
 | **Android** | Compose + `AudioTrack`, Supertonic through sherpa-onnx | [`android/`](android/) |
 
 They do not share a voice, and the reason is measured rather than chosen. On the
@@ -62,24 +59,35 @@ Dieter Rams, applied literally: a warm off-white housing (`#F4F3F0`), near-black
 text, Helvetica Neue throughout, an 8 pt grid, 0.5 pt hairlines instead of cards
 or shadows, and **exactly one** signal colour — the Braun orange that marks the
 word being spoken and nothing else. Dark mode is the ET66 calculator: matte
-near-black with the same orange. All tokens live in `ACIMAudio/Design.swift` and
+near-black with the same orange. All tokens live in `BetterReader/Design.swift` and
 `android/…/ui/Design.kt`; nothing hardcodes a colour anywhere else.
 
-## The first book, and its licence
+## The books and their licences
 
-The app ships the work with it — `ACIMAudio/Resources/acim.json`, about 2.5 MB —
-so it opens instantly and works offline.
+The app ships the texts, `BetterReader/Resources/*.json`, so a book opens
+instantly and works offline.
 
-The text is the **1975 first edition**, taken from the English Wikisource
-transcription, which carries it as `{{PD-US-no-notice}}`: the work was
-distributed without a copyright notice before publication, and the 1975
-registration was held invalid in *Penguin Books USA v. New Christian Church of
-Full Endeavor*, 288 F. Supp. 2d 544 (S.D.N.Y. 2003). The later Foundation for
-Inner Peace 2nd and 3rd editions are still claimed and are **not** used.
+| Field | Book | Language | Licence |
+|---|---|---|---|
+| Technology | Yochai Benkler, *The Wealth of Networks* (2006) | English | [CC BY-NC-SA 2.5](https://creativecommons.org/licenses/by-nc-sa/2.5/) |
+| Technology | Eric S. Raymond, *The Cathedral and the Bazaar* (2000) | English | Open Publication License 2.0 |
+| Creativity | Lawrence Lessig, *Free Culture* (2004) | English | [CC BY-NC 1.0](https://creativecommons.org/licenses/by-nc/1.0/) |
+| Creativity | Oscar Wilde, *Intentions* (1891) | English | public domain |
+| Art | Wassily Kandinsky, *Über das Geistige in der Kunst* (1912) | German | public domain |
+| Art | Roger Fry, *Vision and Design* (1920) | English | public domain |
+| Communication | Arthur Schopenhauer, *The Art of Controversy* (transl. 1896) | English | public domain |
+| Communication | Sigmund Freud, *Massenpsychologie und Ich-Analyse* (1921) | German | public domain |
+| | Johann Wolfgang von Goethe, *Faust I* (1808) | German | public domain |
 
-`Tools/build_corpus.py` rebuilds the corpus from Wikisource: it pulls all 461
-pages through the API, strips the wikitext, and emits chapters with plain-text
-paragraphs. `Tools/build_faust.py` does the same for *Faust I*.
+**Public domain** here means in the EU and in the US: author and translator died
+before 1956. **Two books are for non-commercial use only** (Benkler and
+Lessig). They have to come out before this app, or anything else built with
+them, is ever sold.
+
+The texts are edited for reading aloud: notes, figures, tables, page numbers and
+indexes are left out. The last chapter of each new book says so and names the
+source and the licence. `Tools/build_books.py` fetches and builds the eight;
+`Tools/build_faust.py` does it for *Faust I*.
 
 ## Building and installing
 
@@ -96,12 +104,12 @@ commit and are fetched instead.
 `build-install.sh` builds unsigned and signs the bundle itself, because Xcode
 refuses an Xcode-managed profile under manual signing while automatic signing
 wants an Apple ID configured in Xcode. It signs **every** piece of nested code
-wherever it sits, longest path first — a Debug build puts `ACIM.debug.dylib` at
+wherever it sits, longest path first — a Debug build puts `betterReader.debug.dylib` at
 the bundle root rather than in `Frameworks/`, and missing it makes the app die
 the instant you tap it.
 
 The Xcode project is generated. Edit `project.yml` and run `xcodegen generate`;
-never edit `ACIMAudio.xcodeproj`. **A new `.swift` file that skips this step is
+never edit `BetterReader.xcodeproj`. **A new `.swift` file that skips this step is
 silently not in the build.**
 
 **Android**
@@ -127,7 +135,7 @@ on this machine, so a bare `./gradlew` from a shell will not work.
   loading, and the shelf they stand on. A book opens out of its own cover.
 - `Epub.swift` — container, OPF, both TOC flavours, a structure scan for books
   that declare none, and a minimal ZIP reader, because iOS ships no public one.
-- `CorpusBuilder.swift`, `ACIMParser.swift` — the shipped corpus → the flat
+- `CorpusBuilder.swift`, `SentenceSplitter.swift` — the shipped books → the flat
   model, and sentence segmentation.
 - `ReadingProgress.swift` — one bit per sentence, not a furthest-point mark.
 
