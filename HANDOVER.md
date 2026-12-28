@@ -57,30 +57,12 @@ Everything runs on the phone. There is no network call anywhere in either app.
 
 ## 3. Branches
 
-```
-main                        9a1c9bf   current — start here
-vibe/library                f375bb5   merged into main; the e-ink work continues here
-vibe/acim-android-reader    7a8d153   the Android phone reader; merged into vibe/library
-vibe/acim-audio-reader      18183fa   superseded
-vibe/acim-progress          c4f6fdb   superseded
-```
+**Start from `main`.** Since 28.12.2026 it holds everything in this file and is
+the branch GitHub shows first. Work since then goes on a branch of its own and
+comes back through a pull request; merging is the owner's to decide.
 
-**Start from `main`.** For two months it was not the place to start: it stood at
-a merge from October that predated the library, the EPUB importer, the player
-panel and every line of Android code. Earlier drafts of this file therefore said
-to branch from `vibe/library` instead. That is no longer true.
-
-**Pull request [#5](https://github.com/JulianWohlleber/CL-betterReader/pull/5)
-closed the gap.** It was first aimed at `vibe/acim-progress` — a branch this file
-lists as superseded — which would have moved the current work into a dead branch
-and left `main` exactly as stale as it was. It was retargeted to `main` on
-2026-12-23 and **merged on 2026-12-25 as `9a1c9bf`**: 47 commits, 100 files,
-+13 932 / −699, a clean fast-forward with nothing to resolve. `main` now holds
-everything described in this file, the e-ink build included.
-
-`vibe/library` was deliberately **not deleted**. The Mudita Kompakt work (§5) is
-still running on it, so anything newer than `9a1c9bf` lives there until it is
-merged in turn — and merges in this repository are the owner's to press.
+Superseded, kept only as history: `vibe/library`, `vibe/betterweb-articles`,
+`vibe/acim-android-reader`, `vibe/acim-audio-reader`, `vibe/acim-progress`.
 
 ## 4. What is not in the repository
 
