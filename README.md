@@ -5,9 +5,11 @@ the text: the sentence coming next leans in, the sentence being read is full
 ink, and an orange marker rides the two or three words being spoken. The page
 turns when the word *about to be spoken* is on the next one.
 
-Everything happens on the phone — the voice included. No network, no account,
-no streaming. There is no `INTERNET` permission in the Android manifest and no
-network call anywhere in the iOS target.
+The voice runs on the phone: no account, no streaming, and reading aloud never
+needs a network. Two things do use one: the
+iPhone app looks up book covers by title and author at Open Library, and the
+e-ink app fetches the articles and books you sent it from your own betterWeb
+server. The Android phone app has no `INTERNET` permission at all.
 
 Nine free books ship with it, two each about technology, creativity, art and
 communication, and *Faust I*. Any EPUB can be imported. [Which ones, and under
